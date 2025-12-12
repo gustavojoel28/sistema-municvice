@@ -24,10 +24,29 @@ export default function PayrollPage() {
   const [isAnalyzing, setIsAnalyzing] = React.useState<number | null>(null);
 
   React.useEffect(() => {
-    const monthStr = format(selectedMonth, 'MMMM yyyy', { locale: es });
-    const capitalizedMonth = monthStr.charAt(0).toUpperCase() + monthStr.slice(1);
-    const dataForMonth = allPayrolls.filter(p => p.periodo === capitalizedMonth);
-    setFilteredPayrolls(dataForMonth);
+    if (selectedMonth) {
+      const currentMonth = new Date();
+      currentMonth.setDate(1);
+      currentMonth.setHours(0, 0, 0, 0);
+
+      const selectedMonthStart = new Date(selectedMonth);
+      selectedMonthStart.setDate(1);
+      selectedMonthStart.setHours(0, 0, 0, 0);
+      
+      if (selectedMonthStart > currentMonth) {
+        toast({
+          variant: "destructive",
+          title: "Mes no válido",
+          description: "No se puede visualizar la planilla de meses futuros.",
+        });
+        setFilteredPayrolls([]);
+      } else {
+        const monthStr = format(selectedMonth, 'MMMM yyyy', { locale: es });
+        const capitalizedMonth = monthStr.charAt(0).toUpperCase() + monthStr.slice(1);
+        const dataForMonth = allPayrolls.filter(p => p.periodo === capitalizedMonth);
+        setFilteredPayrolls(dataForMonth);
+      }
+    }
   }, [selectedMonth, allPayrolls]);
   
   const handleMonthChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -62,7 +81,12 @@ export default function PayrollPage() {
       setAnalysisResult({ payroll, result });
     } catch (error) {
       console.error("Error analyzing payroll:", error);
-      setAnalysisResult({ payroll, result: { isAnomaly: true, explanation: "Error al contactar el servicio de IA." } });
+      toast({
+        variant: "destructive",
+        title: "Error de Análisis",
+        description: "No se pudo contactar el servicio de IA para el análisis.",
+      });
+      setAnalysisResult(null);
     } finally {
       setIsAnalyzing(null);
     }

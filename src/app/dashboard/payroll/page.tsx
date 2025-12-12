@@ -19,33 +19,16 @@ import { Input } from '@/components/ui/input';
 export default function PayrollPage() {
   const [allPayrolls] = React.useState(initialPayrolls);
   const [filteredPayrolls, setFilteredPayrolls] = React.useState<Payroll[]>([]);
-  const [selectedMonth, setSelectedMonth] = React.useState<Date>(new Date(2024, 6)); // Default to July 2024
+  const [selectedMonth, setSelectedMonth] = React.useState<Date>(new Date());
   const [analysisResult, setAnalysisResult] = React.useState<{ payroll: Payroll, result: any } | null>(null);
   const [isAnalyzing, setIsAnalyzing] = React.useState<number | null>(null);
 
   React.useEffect(() => {
     if (selectedMonth) {
-      const currentMonth = new Date();
-      currentMonth.setDate(1);
-      currentMonth.setHours(0, 0, 0, 0);
-
-      const selectedMonthStart = new Date(selectedMonth);
-      selectedMonthStart.setDate(1);
-      selectedMonthStart.setHours(0, 0, 0, 0);
-      
-      if (selectedMonthStart > currentMonth) {
-        toast({
-          variant: "destructive",
-          title: "Mes no válido",
-          description: "No se puede visualizar la planilla de meses futuros.",
-        });
-        setFilteredPayrolls([]);
-      } else {
-        const monthStr = format(selectedMonth, 'MMMM yyyy', { locale: es });
-        const capitalizedMonth = monthStr.charAt(0).toUpperCase() + monthStr.slice(1);
-        const dataForMonth = allPayrolls.filter(p => p.periodo === capitalizedMonth);
-        setFilteredPayrolls(dataForMonth);
-      }
+      const monthStr = format(selectedMonth, 'MMMM yyyy', { locale: es });
+      const capitalizedMonth = monthStr.charAt(0).toUpperCase() + monthStr.slice(1);
+      const dataForMonth = allPayrolls.filter(p => p.periodo === capitalizedMonth);
+      setFilteredPayrolls(dataForMonth);
     }
   }, [selectedMonth, allPayrolls]);
   

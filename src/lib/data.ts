@@ -19,6 +19,60 @@ twoDaysAgo.setDate(today.getDate() - 2);
 
 const formatDate = (date: Date) => date.toISOString().split('T')[0];
 
+const generateNovember2025Attendances = (): Attendance[] => {
+  const attendances: Attendance[] = [];
+  let id = 19; // Start from a higher ID
+  const year = 2025;
+  const month = 10; // November (0-indexed)
+
+  for (let day = 1; day <= 30; day++) {
+    const date = new Date(year, month, day);
+    if (date.getDay() === 0 || date.getDay() === 6) { // Skip weekends
+      continue;
+    }
+    const formattedDate = formatDate(date);
+    for (const employee of employees) {
+      if(employee.estado !== 'Activo') continue;
+      
+      const rand = Math.random();
+      let status: 'Puntual' | 'Tarde' | 'Falta';
+      let checkIn: string | null = null;
+      let checkOut: string | null = null;
+
+      if (rand < 0.8) { // 80% punctual
+        status = 'Puntual';
+        const checkInHour = 7;
+        const checkInMinute = Math.floor(Math.random() * 50) + 10; // 07:10 - 07:59
+        checkIn = `${checkInHour.toString().padStart(2, '0')}:${checkInMinute.toString().padStart(2, '0')}`;
+        const checkOutHour = 17;
+        const checkOutMinute = Math.floor(Math.random() * 60);
+        checkOut = `${checkOutHour.toString().padStart(2, '0')}:${checkOutMinute.toString().padStart(2, '0')}`;
+      } else if (rand < 0.95) { // 15% late
+        status = 'Tarde';
+        const checkInHour = 8;
+        const checkInMinute = Math.floor(Math.random() * 30); // 08:00 - 08:29
+        checkIn = `${checkInHour.toString().padStart(2, '0')}:${checkInMinute.toString().padStart(2, '0')}`;
+        const checkOutHour = 17;
+        const checkOutMinute = Math.floor(Math.random() * 60);
+        checkOut = `${checkOutHour.toString().padStart(2, '0')}:${checkOutMinute.toString().padStart(2, '0')}`;
+      } else { // 5% absent
+        status = 'Falta';
+      }
+      
+      attendances.push({
+        id: id++,
+        employeeId: employee.id,
+        date: formattedDate,
+        checkIn,
+        checkOut,
+        status
+      });
+    }
+  }
+  return attendances;
+}
+
+
 export const attendances: Attendance[] = [
   // Today's Attendances
   { id: 1, employeeId: 1, date: formatDate(today), checkIn: '07:55', checkOut: '17:05', status: 'Puntual' },
@@ -43,7 +97,35 @@ export const attendances: Attendance[] = [
   { id: 16, employeeId: 4, date: formatDate(twoDaysAgo), checkIn: '08:01', checkOut: '17:01', status: 'Tarde' },
   { id: 17, employeeId: 5, date: formatDate(twoDaysAgo), checkIn: '07:59', checkOut: '16:59', status: 'Puntual' },
   { id: 18, employeeId: 6, date: formatDate(twoDaysAgo), checkIn: null, checkOut: null, status: 'Falta' },
+
+  ...generateNovember2025Attendances(),
 ];
+
+const generateNovember2025Payrolls = (): Payroll[] => {
+  const payrolls: Payroll[] = [];
+  let id = 11; // Start from a higher ID
+  const periodo = 'Noviembre 2025';
+
+  for(const employee of employees) {
+    if(employee.estado !== 'Activo') continue;
+    const bonificaciones = Math.random() > 0.5 ? parseFloat((Math.random() * 500).toFixed(2)) : 0;
+    const descuentos = parseFloat((employee.salario * 0.13).toFixed(2));
+    const neto = parseFloat((employee.salario + bonificaciones - descuentos).toFixed(2));
+
+    payrolls.push({
+      id: id++,
+      employeeId: employee.id,
+      periodo: periodo,
+      sueldoBase: employee.salario,
+      bonificaciones,
+      descuentos,
+      neto,
+      estado: 'Pendiente'
+    });
+  }
+
+  return payrolls;
+}
 
 export const payrolls: Payroll[] = [
   // Julio 2024
@@ -59,6 +141,8 @@ export const payrolls: Payroll[] = [
   // Agosto 2024
   { id: 9, employeeId: 1, periodo: 'Agosto 2024', sueldoBase: 5100, bonificaciones: 0, descuentos: 663, neto: 4437, estado: 'Pendiente' },
   { id: 10, employeeId: 2, periodo: 'Agosto 2024', sueldoBase: 4500, bonificaciones: 200, descuentos: 585, neto: 4115, estado: 'Pendiente' },
+
+  ...generateNovember2025Payrolls(),
 ];
 
 export const previousPayrollsData: { [key: number]: number[] } = {

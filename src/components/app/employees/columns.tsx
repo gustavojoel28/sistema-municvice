@@ -17,18 +17,24 @@ import { Badge } from '@/components/ui/badge';
 import type { Employee } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
+import { toast } from '@/hooks/use-toast';
 
-export const columns: ColumnDef<Employee>[] = [
+
+export const getEmployeeColumns = (
+  onEdit: (employee: Employee) => void,
+  onDelete: (employee: Employee) => void
+): ColumnDef<Employee>[] => [
   {
     accessorKey: 'nombres',
     header: 'Empleado',
     cell: ({ row }) => {
       const employee = row.original;
+      const initials = `${employee.nombres[0] || ''}${employee.apellidos[0] || ''}`;
       return (
         <div className="flex items-center gap-3">
           <Avatar>
             <AvatarImage src={employee.avatarUrl} alt={`${employee.nombres} ${employee.apellidos}`} />
-            <AvatarFallback>{employee.nombres[0]}{employee.apellidos[0]}</AvatarFallback>
+            <AvatarFallback>{initials}</AvatarFallback>
           </Avatar>
           <div className="flex flex-col">
             <span className="font-medium">{employee.nombres} {employee.apellidos}</span>
@@ -37,6 +43,7 @@ export const columns: ColumnDef<Employee>[] = [
         </div>
       );
     },
+    accessorFn: (row) => `${row.nombres} ${row.apellidos} ${row.dni}`
   },
   {
     accessorKey: 'cargo',
@@ -74,8 +81,6 @@ export const columns: ColumnDef<Employee>[] = [
     header: 'Estado',
     cell: ({ row }) => {
       const status = row.getValue('estado') as string;
-      const variant: "default" | "secondary" | "destructive" = 
-        status === 'Activo' ? 'default' : status === 'Licencia' ? 'secondary' : 'destructive';
       const bgColor = status === 'Activo' ? 'bg-green-100 text-green-800' : status === 'Licencia' ? 'bg-yellow-100 text-yellow-800' : 'bg-red-100 text-red-800';
       return <Badge className={cn("border-none", bgColor)}>{status}</Badge>;
     },
@@ -96,13 +101,27 @@ export const columns: ColumnDef<Employee>[] = [
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>Acciones</DropdownMenuLabel>
-              <DropdownMenuItem onClick={() => navigator.clipboard.writeText(employee.dni)}>
+              <DropdownMenuItem 
+                onClick={() => {
+                  navigator.clipboard.writeText(employee.dni);
+                  toast({ title: '✅ Copiado', description: 'DNI copiado al portapapeles.' });
+                }}
+              >
                 Copiar DNI
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem>Ver Legajo</DropdownMenuItem>
-              <DropdownMenuItem>Editar</DropdownMenuItem>
-              <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive">Eliminar</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => toast({ title: 'Próximamente', description: 'La visualización de legajos estará disponible pronto.' })}>
+                Ver Legajo
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => onEdit(employee)}>
+                Editar
+              </DropdownMenuItem>
+              <DropdownMenuItem 
+                className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+                onClick={() => onDelete(employee)}
+              >
+                Eliminar
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

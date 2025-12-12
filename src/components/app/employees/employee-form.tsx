@@ -40,8 +40,10 @@ const formSchema = z.object({
   avatarUrl: z.string().url().optional().or(z.literal('')),
 });
 
+type EmployeeFormValues = z.infer<typeof formSchema>;
+
 type EmployeeFormProps = {
-  onFormSubmit: (data: Omit<Employee, 'id'>) => void;
+  onFormSubmit: (data: Omit<Employee, 'id'> | Employee) => void;
   setFormOpen: (isOpen: boolean) => void;
   employee?: Employee;
 };
@@ -49,9 +51,8 @@ type EmployeeFormProps = {
 export function EmployeeForm({ onFormSubmit, setFormOpen, employee }: EmployeeFormProps) {
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [fileName, setFileName] = React.useState('');
-  const fileInputRef = React.useRef<HTMLInputElement>(null);
 
-  const form = useForm<z.infer<typeof formSchema>>({
+  const form = useForm<EmployeeFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: employee ? {
       ...employee,
@@ -70,14 +71,15 @@ export function EmployeeForm({ onFormSubmit, setFormOpen, employee }: EmployeeFo
 
   const avatarUrl = form.watch('avatarUrl');
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
+  function onSubmit(values: EmployeeFormValues) {
     setIsSubmitting(true);
     setTimeout(() => {
-      onFormSubmit(values);
+      const dataToSubmit = employee ? { ...values, id: employee.id } : values;
+      onFormSubmit(dataToSubmit);
       setIsSubmitting(false);
       setFormOpen(false);
       toast({
-        title: '✅ Éxito',
+        title: `✅ Éxito`,
         description: `El empleado ${values.nombres} ha sido ${employee ? 'actualizado' : 'registrado'} correctamente.`,
       });
     }, 1000);
@@ -93,6 +95,8 @@ export function EmployeeForm({ onFormSubmit, setFormOpen, employee }: EmployeeFo
       reader.readAsDataURL(file);
     }
   };
+  
+  const initials = `${form.getValues('nombres')[0] || ''}${form.getValues('apellidos')[0] || ''}`;
 
   return (
     <Form {...form}>
@@ -101,12 +105,12 @@ export function EmployeeForm({ onFormSubmit, setFormOpen, employee }: EmployeeFo
           <Avatar className="h-20 w-20">
             <AvatarImage src={avatarUrl} />
             <AvatarFallback className="text-3xl">
-              <UserIcon size={40}/>
+              {avatarUrl ? null : initials || <UserIcon size={40}/>}
             </AvatarFallback>
           </Avatar>
           <div className="grid w-full max-w-sm items-center gap-1.5">
             <FormLabel htmlFor="picture">Foto de Perfil</FormLabel>
-            <Input id="picture" type="file" accept="image/*" onChange={handleAvatarChange} ref={fileInputRef}/>
+            <Input id="picture" type="file" accept="image/*" onChange={handleAvatarChange} />
             <FormDescription>
               Seleccione una imagen para el perfil del empleado.
             </FormDescription>

@@ -47,7 +47,7 @@ export default function AttendancePage() {
               type="date"
               value={formattedDateForInput}
               onChange={handleDateChange}
-              className="w-[280px]"
+              className="w-auto"
             />
             <Button variant="outline">
               <Download className="mr-2 h-4 w-4" />

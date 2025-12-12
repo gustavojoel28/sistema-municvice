@@ -9,11 +9,19 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { useAuth } from '@/firebase';
-import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
+import { useAuth, useFirestore } from '@/firebase';
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword, type AuthError } from 'firebase/auth';
 import { doc, setDoc } from 'firebase/firestore';
-import { useFirestore } from '@/firebase';
 import { useAuthContext } from '@/hooks/use-auth-provider';
+
+// Define predefined users and their roles
+const predefinedUsers: { [email: string]: { role: 'Admin' | 'Coordinador RRHH' | 'Jefe de Area' | 'Empleado', name: string } } = {
+  'admin@munivice.gob.pe': { role: 'Admin', name: 'Administrador' },
+  'rrhh@munivice.gob.pe': { role: 'Coordinador RRHH', name: 'Coordinador RRHH' },
+  'jefe.ti@munivice.gob.pe': { role: 'Jefe de Area', name: 'Jefe de TI' },
+  'empleado@munivice.gob.pe': { role: 'Empleado', name: 'Empleado de Prueba' },
+};
+
 
 export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
@@ -47,37 +55,76 @@ export default function LoginPage() {
 
     try {
       if (isSignUp) {
-        // Sign Up
+        // Standard Sign Up for new, non-predefined users
         const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-        const user = userCredential.user;
+        const newUser = userCredential.user;
 
-        // Create a user profile document in Firestore
-        await setDoc(doc(firestore, "users", user.uid), {
-          uid: user.uid,
-          email: user.email,
+        await setDoc(doc(firestore, "users", newUser.uid), {
+          uid: newUser.uid,
+          email: newUser.email,
           displayName: name,
-          role: "Empleado", // Default role for new signups
+          role: "Empleado", // Default role
           avatarUrl: ''
         });
 
         toast({
           title: "✅ Cuenta Creada",
-          description: "Tu cuenta ha sido creada exitosamente. Ahora puedes iniciar sesión.",
+          description: "Tu cuenta ha sido creada. Ahora puedes iniciar sesión.",
         });
-        setIsSignUp(false); // Switch back to login view
-
+        setIsSignUp(false);
       } else {
-        // Sign In
+        // Sign In logic
         await signInWithEmailAndPassword(auth, email, password);
         router.push('/dashboard');
       }
-    } catch (error: any) {
-      console.error(error);
-      toast({
-        variant: "destructive",
-        title: "Error de Autenticación",
-        description: error.code === 'auth/invalid-credential' ? 'Las credenciales no son correctas.' : (error.message || "Ocurrió un error."),
-      });
+    } catch (error) {
+      const authError = error as AuthError;
+      
+      // If user doesn't exist and it's a predefined one, create it and sign in.
+      if (authError.code === 'auth/invalid-credential' || authError.code === 'auth/user-not-found') {
+        if (email in predefinedUsers) {
+          try {
+            const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+            const newUser = userCredential.user;
+            const predefinedUser = predefinedUsers[email];
+
+            await setDoc(doc(firestore, "users", newUser.uid), {
+              uid: newUser.uid,
+              email: newUser.email,
+              displayName: predefinedUser.name,
+              role: predefinedUser.role,
+              avatarUrl: ''
+            });
+
+            // Try to sign in again after creation
+            await signInWithEmailAndPassword(auth, email, password);
+            router.push('/dashboard');
+            return; // Exit after successful creation and login
+          } catch (creationError) {
+             console.error("Error creating predefined user:", creationError);
+             toast({
+                variant: "destructive",
+                title: "Error de Creación",
+                description: "No se pudo crear la cuenta predefinida. Puede que ya exista con otra contraseña.",
+            });
+          }
+        } else {
+            // It's a genuine invalid credential error for a non-predefined user
+            toast({
+                variant: "destructive",
+                title: "Error de Autenticación",
+                description: "Las credenciales no son correctas. Verifique el email y la contraseña.",
+            });
+        }
+      } else {
+        // Handle other errors (e.g., wrong password, network issues)
+        console.error(error);
+        toast({
+          variant: "destructive",
+          title: "Error de Autenticación",
+          description: authError.message || "Ocurrió un error desconocido.",
+        });
+      }
     } finally {
       setIsLoading(false);
     }

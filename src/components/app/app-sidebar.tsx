@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { Briefcase, Calculator, CalendarCheck, Clock, LayoutDashboard, User, Users } from 'lucide-react';
+import { Calculator, CalendarCheck, Clock, LayoutDashboard, User, Users } from 'lucide-react';
 
 import {
   Sidebar,
@@ -32,7 +33,7 @@ export function AppSidebar() {
       <SidebarHeader>
         <div className="flex items-center gap-2 p-2">
            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-             <Briefcase className="h-6 w-6" />
+             <Image src="/logo.png" width={24} height={24} alt="Logo MuniVice" />
            </div>
           <div className="flex flex-col group-data-[collapsible=icon]:hidden">
             <h2 className="font-headline text-lg font-bold text-sidebar-primary-foreground">MuniVice</h2>

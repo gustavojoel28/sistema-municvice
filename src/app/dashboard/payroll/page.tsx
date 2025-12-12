@@ -1,3 +1,5 @@
+// This page is not fully migrated to Firestore yet.
+// It will still use mock data for now.
 'use client';
 
 import * as React from 'react';
@@ -5,7 +7,7 @@ import { Download, VenetianMask } from 'lucide-react';
 import { useStore } from '@/store/app-store';
 import type { Payroll } from '@/lib/types';
 import { payrollAnomalyDetection } from '@/ai/flows/payroll-anomaly-detection';
-import { format, parse } from 'date-fns';
+import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 
 import { Button } from '@/components/ui/button';
@@ -25,7 +27,7 @@ export default function PayrollPage() {
   const [filteredPayrolls, setFilteredPayrolls] = React.useState<Payroll[]>([]);
   const [selectedMonth, setSelectedMonth] = React.useState<Date | undefined>(undefined);
   const [analysisResult, setAnalysisResult] = React.useState<{ payroll: Payroll, result: any } | null>(null);
-  const [isAnalyzing, setIsAnalyzing] = React.useState<number | null>(null);
+  const [isAnalyzing, setIsAnalyzing] = React.useState<string | null>(null);
   const [isClient, setIsClient] = React.useState(false);
 
   React.useEffect(() => {
@@ -97,14 +99,10 @@ export default function PayrollPage() {
 
     const formatSunatNumber = (num: number) => num.toFixed(2);
 
-    // Formato de texto plano (TXT) para PLAME, usando | como separador
     const txtContent = filteredPayrolls
       .map(item => {
         const employee = employees.find(e => e.id === item.employeeId);
         if (!employee) return '';
-
-        // Estructura simplificada de ejemplo para PLAME
-        // Documento de Identidad (Tipo y Número) | Remuneración | Otros Ingresos | Descuentos
         const tipoDocumento = '1'; // 1 para DNI
         const numeroDocumento = employee.dni;
         const remuneracionBasica = formatSunatNumber(item.sueldoBase);
@@ -119,7 +117,7 @@ export default function PayrollPage() {
           descuentos,
         ].join('|');
       })
-      .filter(line => line) // Filtrar líneas vacías si no se encontró un empleado
+      .filter(line => line)
       .join('\n');
 
     const blob = new Blob([txtContent], { type: 'text/plain;charset=utf-8;' });
@@ -169,7 +167,7 @@ export default function PayrollPage() {
         <Alert variant={analysisResult.result.isAnomaly ? "destructive" : "default"} className={!analysisResult.result.isAnomaly ? "bg-green-50 border-green-200" : ""}>
           <VenetianMask className="h-4 w-4" />
           <AlertTitle className="font-headline">
-            Análisis de IA para Planilla #{analysisResult.payroll.id} (
+            Análisis de IA para Planilla (
             {employees.find(e => e.id === analysisResult.payroll.employeeId)?.nombres}
             )
           </AlertTitle>

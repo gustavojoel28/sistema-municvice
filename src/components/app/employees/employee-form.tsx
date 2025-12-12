@@ -5,7 +5,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Loader2 } from 'lucide-react';
-import { useStore } from '@/store/app-store';
+import { useFirestore } from '@/firebase';
+import { collection, doc } from 'firebase/firestore';
+import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -53,18 +55,19 @@ const formSchema = z.object({
   salario: z.coerce.number().min(0, 'El salario no puede ser negativo.'),
   estado: z.enum(['Activo', 'Licencia', 'Inactivo']),
   avatarUrl: z.string().url().optional().or(z.literal('')),
+  diasVacaciones: z.coerce.number().int().min(0).max(365),
 });
 
 type EmployeeFormValues = z.infer<typeof formSchema>;
 
 type EmployeeFormProps = {
-  onFormSubmit: (data: Omit<Employee, 'id'> | Employee) => void;
   setFormOpen: (isOpen: boolean) => void;
   employee?: Employee;
 };
 
-export function EmployeeForm({ onFormSubmit, setFormOpen, employee }: EmployeeFormProps) {
+export function EmployeeForm({ setFormOpen, employee }: EmployeeFormProps) {
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const firestore = useFirestore();
 
   const form = useForm<EmployeeFormValues>({
     resolver: zodResolver(formSchema),
@@ -81,6 +84,7 @@ export function EmployeeForm({ onFormSubmit, setFormOpen, employee }: EmployeeFo
       salario: 1025,
       estado: 'Activo',
       avatarUrl: '',
+      diasVacaciones: 30,
     },
   });
 
@@ -95,18 +99,28 @@ export function EmployeeForm({ onFormSubmit, setFormOpen, employee }: EmployeeFo
 
   function onSubmit(values: EmployeeFormValues) {
     setIsSubmitting(true);
+    
+    const collectionRef = collection(firestore, 'employees');
+    const docId = employee?.id || doc(collectionRef).id;
+    const docRef = doc(firestore, 'employees', docId);
+
+    const dataToSubmit: Omit<Employee, 'id'> = {
+      ...values,
+      fechaIngreso: new Date(values.fechaIngreso).toISOString(),
+    };
+    
+    const finalData = employee ? { ...dataToSubmit } : { id: docId, ...dataToSubmit };
+
+    setDocumentNonBlocking(docRef, finalData, { merge: true });
+
     setTimeout(() => {
-      const dataToSubmit = employee
-        ? { ...values, id: employee.id, fechaIngreso: new Date(values.fechaIngreso).toISOString() }
-        : { ...values, fechaIngreso: new Date(values.fechaIngreso).toISOString() };
-      onFormSubmit(dataToSubmit as any);
-      setIsSubmitting(false);
-      setFormOpen(false);
-      toast({
-        title: `✅ Éxito`,
-        description: `El empleado ${values.nombres} ha sido ${employee ? 'actualizado' : 'registrado'} correctamente.`,
-      });
-    }, 1000);
+        setIsSubmitting(false);
+        setFormOpen(false);
+        toast({
+            title: `✅ Éxito`,
+            description: `El empleado ${values.nombres} ha sido ${employee ? 'actualizado' : 'registrado'} correctamente.`,
+        });
+    }, 1200); // Give a bit of time for optimistic update to show
   }
 
   const handleAvatarChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -247,6 +261,19 @@ export function EmployeeForm({ onFormSubmit, setFormOpen, employee }: EmployeeFo
                 <FormLabel>Fecha de Ingreso</FormLabel>
                 <FormControl>
                   <Input type="date" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+           <FormField
+            control={form.control}
+            name="diasVacaciones"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Días de Vacaciones Anuales</FormLabel>
+                <FormControl>
+                  <Input type="number" placeholder="Total días de vacaciones" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>

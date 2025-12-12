@@ -3,12 +3,15 @@
 import * as React from 'react';
 import { differenceInDays, parseISO } from 'date-fns';
 import { Calendar, Check, MinusCircle, Hourglass } from 'lucide-react';
-import { useStore } from '@/store/app-store';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
+import { useCollection, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection, doc, query, where } from 'firebase/firestore';
+import type { Employee, LeaveRequest } from '@/lib/types';
+import { Skeleton } from '@/components/ui/skeleton';
 
 interface LeaveBalanceProps {
-  userId: number;
+  userId: string;
 }
 
 const calculateLeaveDays = (startDate: string, endDate: string): number => {
@@ -18,55 +21,65 @@ const calculateLeaveDays = (startDate: string, endDate: string): number => {
   return differenceInDays(end, start) + 1;
 };
 
-export function LeaveBalance({ userId }: LeaveBalanceProps) {
-  const { employees, leaveRequests } = useStore();
-  const [isClient, setIsClient] = React.useState(false);
-
-  React.useEffect(() => {
-    setIsClient(true);
-  }, []);
-
-  const currentUser = employees.find(e => e.id === userId);
-
-  if (!isClient || !currentUser) {
-    return (
-        <Card>
-            <CardHeader>
-                <CardTitle>Cargando balance...</CardTitle>
-            </CardHeader>
-            <CardContent>
-                <div className="space-y-4">
-                    <div className="space-y-2">
-                        <div className="flex justify-between items-center text-sm">
-                            <span className="font-medium">Progreso</span>
-                        </div>
-                        <Progress value={0} />
+const LeaveBalanceLoader = () => (
+    <Card>
+        <CardHeader>
+            <Skeleton className="h-8 w-3/4" />
+            <Skeleton className="h-4 w-1/2" />
+        </CardHeader>
+        <CardContent>
+            <div className="space-y-4">
+                <div className="space-y-2">
+                    <div className="flex justify-between items-center text-sm">
+                        <Skeleton className="h-5 w-24" />
+                        <Skeleton className="h-5 w-32" />
                     </div>
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
-                        <div className="flex flex-col items-center justify-center p-4 bg-muted/50 rounded-lg h-28 animate-pulse"></div>
-                        <div className="flex flex-col items-center justify-center p-4 bg-muted/50 rounded-lg h-28 animate-pulse"></div>
-                        <div className="flex flex-col items-center justify-center p-4 bg-muted/50 rounded-lg h-28 animate-pulse"></div>
-                        <div className="flex flex-col items-center justify-center p-4 bg-muted/50 rounded-lg h-28 animate-pulse"></div>
-                    </div>
+                    <Skeleton className="h-4 w-full" />
                 </div>
-            </CardContent>
-        </Card>
-    );
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                    {[...Array(4)].map((_, i) => (
+                      <div key={i} className="flex flex-col items-center justify-center p-4 bg-muted/50 rounded-lg h-28">
+                        <Skeleton className="h-8 w-8 mb-2 rounded-full" />
+                        <Skeleton className="h-7 w-12" />
+                        <Skeleton className="h-4 w-20 mt-1" />
+                      </div>
+                    ))}
+                </div>
+            </div>
+        </CardContent>
+    </Card>
+);
+
+export function LeaveBalance({ userId }: LeaveBalanceProps) {
+  const firestore = useFirestore();
+
+  const employeeRef = useMemoFirebase(() => doc(firestore, 'employees', userId), [firestore, userId]);
+  const { data: employee, isLoading: isLoadingEmployee } = useDoc<Employee>(employeeRef);
+
+  const leaveRequestsQuery = useMemoFirebase(() => query(
+    collection(firestore, 'leave_requests'),
+    where('employeeId', '==', userId),
+    where('tipo', '==', 'Vacaciones')
+  ), [firestore, userId]);
+  const { data: leaveRequests, isLoading: isLoadingRequests } = useCollection<LeaveRequest>(leaveRequestsQuery);
+
+  if (isLoadingEmployee || isLoadingRequests) {
+    return <LeaveBalanceLoader />;
   }
 
-  const currentUserRequests = leaveRequests.filter(
-    req => req.employeeId === userId && req.tipo === 'Vacaciones'
-  );
-
-  const approvedDays = currentUserRequests
+  if (!employee) {
+    return null; // Or some error state
+  }
+  
+  const approvedDays = (leaveRequests || [])
     .filter(req => req.estado === 'Aprobado')
     .reduce((total, req) => total + calculateLeaveDays(req.fechaInicio, req.fechaFin), 0);
 
-  const pendingDays = currentUserRequests
+  const pendingDays = (leaveRequests || [])
     .filter(req => req.estado === 'Pendiente')
     .reduce((total, req) => total + calculateLeaveDays(req.fechaInicio, req.fechaFin), 0);
     
-  const totalDays = currentUser.diasVacaciones;
+  const totalDays = employee.diasVacaciones;
   const availableDays = totalDays - approvedDays - pendingDays;
   const usedPercentage = totalDays > 0 ? ((approvedDays + pendingDays) / totalDays) * 100 : 0;
 

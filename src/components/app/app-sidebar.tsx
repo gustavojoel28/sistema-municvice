@@ -15,7 +15,8 @@ import {
 } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
 import { Separator } from '../ui/separator';
-import { useStore } from '@/store/app-store';
+import { useAuthContext } from '@/hooks/use-auth-provider';
+import { Skeleton } from '../ui/skeleton';
 
 const allLinks = [
   { href: '/dashboard', label: 'Panel de Control', icon: LayoutDashboard, roles: ['Admin', 'Coordinador RRHH', 'Jefe de Area', 'Empleado'] },
@@ -28,11 +29,12 @@ const allLinks = [
 
 export function AppSidebar() {
   const pathname = usePathname();
-  const currentUser = useStore(state => state.currentUser);
+  const { user, isLoading } = useAuthContext();
 
-  if (!currentUser) return null;
-
-  const links = allLinks.filter(link => link.roles.includes(currentUser.role));
+  const links = React.useMemo(() => {
+    if (!user) return [];
+    return allLinks.filter(link => link.roles.includes(user.role));
+  }, [user]);
 
   return (
     <Sidebar className="border-r border-sidebar-border">
@@ -49,7 +51,12 @@ export function AppSidebar() {
       </SidebarHeader>
       <Separator className="bg-sidebar-border" />
       <SidebarMenu className="flex-1 p-2">
-        {links.map((link) => (
+        {isLoading && (
+          <div className="space-y-2 p-2">
+            {[...Array(5)].map((_, i) => <Skeleton key={i} className="h-8 w-full" />)}
+          </div>
+        )}
+        {!isLoading && links.map((link) => (
           <SidebarMenuItem key={link.href}>
             <SidebarMenuButton
               asChild

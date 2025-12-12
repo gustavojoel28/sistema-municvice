@@ -2,37 +2,38 @@
 
 import { ColumnDef } from '@tanstack/react-table';
 import { format, parseISO, differenceInDays, isPast, isFuture, isWithinInterval } from 'date-fns';
-import { es } from 'date-fns/locale';
 import { ThumbsUp, ThumbsDown, CalendarCheck, CalendarClock, CalendarX } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import type { LeaveRequest } from '@/lib/types';
+import type { Employee, LeaveRequest } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { toast } from '@/hooks/use-toast';
-import { useStore } from '@/store/app-store';
+import { useAuthContext } from '@/hooks/use-auth-provider';
 import { Progress } from '@/components/ui/progress';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { doc } from 'firebase/firestore';
+import { useFirestore } from '@/firebase';
+import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 
 type LeaveWithEmployee = LeaveRequest & { employeeName: string };
 
-const parseDateString = (dateString: string) => {
-  return parseISO(dateString);
-};
 
+export const getLeaveColumns = (employees: Employee[]): ColumnDef<LeaveWithEmployee>[] => {
 
-export const getLeaveColumns = (
-): ColumnDef<LeaveWithEmployee>[] => {
+  const { user } = useAuthContext.getState();
+  const firestore = useFirestore.getState();
 
-  const { employees, updateLeaveRequestStatus, currentUser } = useStore.getState();
-  const getEmployeeInfo = (employeeId: number) => employees.find((e) => e.id === employeeId);
+  const getEmployeeInfo = (employeeId: string) => employees.find((e) => e.id === employeeId);
 
   const handleStatusChange = (
-    id: number,
+    id: string,
     newStatus: 'Aprobado' | 'Rechazado'
   ) => {
-    updateLeaveRequestStatus(id, newStatus);
+    const docRef = doc(firestore, 'leave_requests', id);
+    setDocumentNonBlocking(docRef, { estado: newStatus }, { merge: true });
+
     toast({
       title: `✅ Solicitud ${newStatus.toLowerCase()}`,
       description: `La solicitud ha sido marcada como ${newStatus.toLowerCase()}.`
@@ -42,8 +43,8 @@ export const getLeaveColumns = (
   const LeaveStatusIndicator = ({ leaveRequest }: { leaveRequest: LeaveRequest }) => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    const startDate = parseDateString(leaveRequest.fechaInicio);
-    const endDate = parseDateString(leaveRequest.fechaFin);
+    const startDate = parseISO(leaveRequest.fechaInicio);
+    const endDate = parseISO(leaveRequest.fechaFin);
 
     if (isFuture(startDate)) {
       return (
@@ -105,7 +106,6 @@ export const getLeaveColumns = (
       );
     }
     
-    // Fallback for any edge cases
     return <Badge className="bg-green-100 text-green-800 border-none">Aprobado</Badge>
   }
 
@@ -126,10 +126,6 @@ export const getLeaveColumns = (
           </div>
         );
       },
-      accessorFn: (row) => {
-        const employee = getEmployeeInfo(row.employeeId);
-        return `${employee?.nombres} ${employee?.apellidos}`;
-      },
     },
     {
       accessorKey: 'tipo',
@@ -141,8 +137,8 @@ export const getLeaveColumns = (
       header: 'Fechas Solicitadas',
       cell: ({ row }) => {
         const { fechaInicio, fechaFin } = row.original;
-        const start = format(parseDateString(fechaInicio), "dd/MM/yy");
-        const end = format(parseDateString(fechaFin), "dd/MM/yy");
+        const start = format(parseISO(fechaInicio), "dd/MM/yy");
+        const end = format(parseISO(fechaFin), "dd/MM/yy");
         return <span>{start} - {end}</span>;
       },
     },
@@ -156,7 +152,7 @@ export const getLeaveColumns = (
       header: 'Estado',
       cell: ({ row }) => {
         const leaveRequest = row.original;
-        const canApprove = currentUser && (currentUser.role === 'Coordinador RRHH' || currentUser.role === 'Jefe de Area' || currentUser.role === 'Admin');
+        const canApprove = user && (user.role === 'Coordinador RRHH' || user.role === 'Jefe de Area' || user.role === 'Admin');
 
         if (canApprove && leaveRequest.estado === 'Pendiente') {
           return (

@@ -1,166 +1,65 @@
-/**
- * Core Philosophy: This ruleset implements a dual-access security model based on user ownership and a global administrative role. Standard users (employees) have full control over their own data subtree, but cannot see or modify anyone else's. Users with an 'admin' role have full read and write privileges across all employee data for management purposes.
- *
- * Data Structure: All employee-specific data is hierarchically organized under the /employees/{employeeId} path, where the document ID matches the user's Firebase Authentication UID. This creates a clear and secure data boundary for each user. A separate top-level collection, /roles_admin, is used to manage administrative privileges.
- *
- * Key Security Decisions:
- * - Default Deny: All access is denied unless explicitly granted.
- * - Strict User Scoping: An authenticated employee can only ever access documents within their own `/employees/{their-own-id}` path.
- * - Admin Override: Users whose UID exists in the `/roles_admin` collection bypass standard ownership rules and are granted full access.
- * - No User Enumeration: Listing the entire `/employees` collection is prohibited for regular users to protect privacy, but is allowed for admins.
- * - Client-Side Role Management Disabled: The `/roles_admin` collection is not writable by any client to prevent users from escalating their own privileges. Admin roles must be assigned using the Firebase Admin SDK in a trusted server environment.
- *
- * Denormalization for Authorization: The primary authorization mechanism is Path-Based Ownership, where the user's UID is part of the document path (e.g., `/employees/{userId}`). This is highly performant as it requires no extra document reads (`get` calls). For subcollections, a denormalized `employeeId` field is required on each document to enforce relational integrity during creation and prevent documents from being moved between employees.
- *
- * Structural Segregation: The data model uses separate collections for different data types (e.g., `attendances`, `payrolls`). This ensures that list operations are secure and efficient, as all documents within a given collection share the same security context.
- */
+
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper Functions
-    // --------------------------------
-
-    /**
-     * Checks if the request is from an authenticated user.
-     */
+    // Helper functions to reuse logic
     function isSignedIn() {
       return request.auth != null;
     }
 
-    /**
-     * Checks if the currently signed-in user is the owner of the document.
-     * Compares the user's UID against the provided userId from the path.
-     */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
-
-    /**
-     * Checks if the document being accessed already exists.
-     * Crucial for update and delete operations to prevent acting on non-existent data.
-     */
-    function isExistingDoc() {
-      return resource != null;
+    
+    function getRole(userId) {
+      return get(/databases/$(database)/documents/users/$(userId)).data.role;
     }
-
-    /**
-     * Combines ownership and existence checks for state-changing operations.
-     * Ensures an owner can only modify or delete a document that actually exists.
-     */
-    function isOwnerOfExistingDoc(userId) {
-      return isOwner(userId) && isExistingDoc();
-    }
-
-    /**
-     * Checks if the signed-in user has an admin role.
-     * This is determined by the existence of a document in the /roles_admin collection
-     * with an ID matching the user's UID.
-     */
+    
     function isAdmin() {
-      return isSignedIn() && exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+      return isSignedIn() && getRole(request.auth.uid) == 'Admin';
     }
 
-    /**
-     * @description Manages admin role assignments. The existence of a document grants admin privileges.
-     * This collection should only be managed by a trusted server environment (e.g., Cloud Functions) using the Admin SDK.
-     * @path /roles_admin/{uid}
-     * @allow (get) An admin checks if another user is an admin: `get /roles_admin/some_other_admin_uid` (as admin).
-     * @deny (create) A regular user attempts to make themselves an admin: `create /roles_admin/my_own_uid` (as non-admin).
-     * @deny (list) Anyone attempts to list all admins: `list /roles_admin`.
-     * @principle Prevents privilege escalation by making role assignments read-only from the client.
-     */
-    match /roles_admin/{uid} {
-      allow get: if isAdmin();
-      allow list: if false;
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
+    function isHR() {
+      let userRole = getRole(request.auth.uid);
+      return isSignedIn() && (userRole == 'Admin' || userRole == 'Coordinador RRHH');
     }
 
-    /**
-     * @description Defines rules for employee profile documents.
-     * An employee can create their own profile, but only admins can list all employees.
-     * An employee can read/update/delete their own profile. Admins have full access.
-     * @path /employees/{employeeId}
-     * @allow (create) A new employee signs up and creates their own profile: `create /employees/new_user_uid` (as new_user_uid).
-     * @allow (get) An employee reads their own profile: `get /employees/my_uid` (as my_uid).
-     * @allow (list) An admin lists all employees: `list /employees` (as admin).
-     * @deny (list) A regular employee tries to list all other employees: `list /employees` (as non-admin).
-     * @deny (update) An employee tries to modify another employee's profile: `update /employees/other_user_uid` (as my_uid).
-     * @principle Enforces self-service for profile creation and strict ownership for modifications, with an admin override.
-     */
+    function isAreaManager() {
+       let userRole = getRole(request.auth.uid);
+       return isSignedIn() && (userRole == 'Admin' || userRole == 'Coordinador RRHH' || userRole == 'Jefe de Area');
+    }
+
+    // User Profile: Everyone can read their own profile. Admins can read anyone's.
+    // Users can create/update their own profile.
+    match /users/{userId} {
+      allow read, update, create: if isOwner(userId);
+      allow get: if isAreaManager();
+    }
+
+    // Employees Collection: Only HR/Admin can read the full list or create/update/delete employees.
+    // An individual employee can read their own detailed employee document.
     match /employees/{employeeId} {
-      allow get: if isOwner(employeeId) || isAdmin();
-      allow list: if isAdmin();
-      allow create: if isOwner(employeeId) && request.resource.data.id == employeeId;
-      allow update: if (isOwnerOfExistingDoc(employeeId) || isAdmin()) && request.resource.data.id == resource.data.id;
-      allow delete: if isOwnerOfExistingDoc(employeeId) || isAdmin();
+      allow get: if isOwner(employeeId);
+      allow list, create, update, delete: if isHR();
+    }
+    
+    // Leave Requests:
+    // Employees can create requests for themselves.
+    // They can read their own requests.
+    // Area Managers (HR, Admin, Jefe de Area) can read all requests to manage them.
+    // Area Managers can update the status of requests, but not other fields.
+    match /leave_requests/{leaveRequestId} {
+      allow create: if isSignedIn() && request.resource.data.employeeId == request.auth.uid;
+      allow read: if isOwner(resource.data.employeeId) || isAreaManager();
+      allow list: if isAreaManager();
+      allow update: if isAreaManager() && !(request.resource.data.diff(resource.data).affectedKeys().hasAny(['employeeId', 'tipo', 'fechaInicio', 'fechaFin', 'motivo']));
+      allow delete: if isOwner(resource.data.employeeId) && resource.data.estado == 'Pendiente';
     }
 
-    /**
-     * @description Rules for an employee's attendance records.
-     * Access is restricted to the employee who owns the records or an admin.
-     * @path /employees/{employeeId}/attendances/{attendanceId}
-     * @allow (create) An employee clocks in, creating a new attendance record: `create /employees/my_uid/attendances/new_record` (as my_uid).
-     * @allow (list) An employee lists their own attendance history: `list /employees/my_uid/attendances` (as my_uid).
-     * @deny (get) An employee tries to view another's attendance: `get /employees/other_user_uid/attendances/some_record` (as my_uid).
-     * @deny (create) An employee tries to create an attendance record for someone else: `create /employees/other_user_uid/attendances/new_record` (as my_uid).
-     * @principle Restricts access to a user's own sensitive data tree. Validates relational integrity on create/update.
-     */
-    match /employees/{employeeId}/attendances/{attendanceId} {
-      allow get, list: if isOwner(employeeId) || isAdmin();
-      allow create: if (isOwner(employeeId) || isAdmin()) && request.resource.data.employeeId == employeeId;
-      allow update: if (isOwnerOfExistingDoc(employeeId) || isAdmin()) && request.resource.data.employeeId == resource.data.employeeId;
-      allow delete: if isOwnerOfExistingDoc(employeeId) || isAdmin();
-    }
-
-    /**
-     * @description Rules for an employee's payroll records.
-     * Access is restricted to the employee who owns the records or an admin.
-     * @path /employees/{employeeId}/payrolls/{payrollId}
-     * @allow (list) An employee views their payroll history: `list /employees/my_uid/payrolls` (as my_uid).
-     * @allow (get) An admin views a specific employee's payroll: `get /employees/some_user_uid/payrolls/payroll_123` (as admin).
-     * @deny (get) An employee tries to view another's payroll: `get /employees/other_user_uid/payrolls/payroll_123` (as my_uid).
-     * @principle Restricts access to a user's own sensitive data tree. Validates relational integrity on create/update.
-     */
-    match /employees/{employeeId}/payrolls/{payrollId} {
-      allow get, list: if isOwner(employeeId) || isAdmin();
-      allow create: if (isOwner(employeeId) || isAdmin()) && request.resource.data.employeeId == employeeId;
-      allow update: if (isOwnerOfExistingDoc(employeeId) || isAdmin()) && request.resource.data.employeeId == resource.data.employeeId;
-      allow delete: if isOwnerOfExistingDoc(employeeId) || isAdmin();
-    }
-
-    /**
-     * @description Rules for an employee's leave requests.
-     * Access is restricted to the employee who owns the records or an admin.
-     * @path /employees/{employeeId}/leave_requests/{leaveRequestId}
-     * @allow (create) An employee submits a new leave request: `create /employees/my_uid/leave_requests/new_request` (as my_uid).
-     * @allow (update) An admin approves an employee's leave request: `update /employees/some_user_uid/leave_requests/request_abc` (as admin).
-     * @deny (list) An employee tries to list another's leave requests: `list /employees/other_user_uid/leave_requests` (as my_uid).
-     * @principle Restricts access to a user's own sensitive data tree. Validates relational integrity on create/update.
-     */
-    match /employees/{employeeId}/leave_requests/{leaveRequestId} {
-      allow get, list: if isOwner(employeeId) || isAdmin();
-      allow create: if (isOwner(employeeId) || isAdmin()) && request.resource.data.employeeId == employeeId;
-      allow update: if (isOwnerOfExistingDoc(employeeId) || isAdmin()) && request.resource.data.employeeId == resource.data.employeeId;
-      allow delete: if isOwnerOfExistingDoc(employeeId) || isAdmin();
-    }
-
-    /**
-     * @description Rules for an employee's digital files (e.g., contracts).
-     * Access is restricted to the employee who owns the records or an admin.
-     * @path /employees/{employeeId}/digital_files/{digitalFileId}
-     * @allow (create) An admin uploads a new contract for an employee: `create /employees/some_user_uid/digital_files/contract_2024` (as admin).
-     * @allow (get) An employee downloads their own contract: `get /employees/my_uid/digital_files/contract_2024` (as my_uid).
-     * @deny (delete) An employee tries to delete another employee's files: `delete /employees/other_user_uid/digital_files/contract_2024` (as my_uid).
-     * @principle Restricts access to a user's own sensitive data tree. Validates relational integrity on create/update.
-     */
-    match /employees/{employeeId}/digital_files/{digitalFileId} {
-      allow get, list: if isOwner(employeeId) || isAdmin();
-      allow create: if (isOwner(employeeId) || isAdmin()) && request.resource.data.employeeId == employeeId;
-      allow update: if (isOwnerOfExistingDoc(employeeId) || isAdmin()) && request.resource.data.employeeId == resource.data.employeeId;
-      allow delete: if isOwnerOfExistingDoc(employeeId) || isAdmin();
-    }
+    // TODO: Add rules for Attendance and Payroll collections later.
+    // match /attendances/{attendanceId} { ... }
+    // match /payrolls/{payrollId} { ... }
   }
 }

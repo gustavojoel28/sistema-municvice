@@ -2,7 +2,8 @@
 
 import * as React from 'react';
 import { PlusCircle } from 'lucide-react';
-import { useStore } from '@/store/app-store';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection, doc } from 'firebase/firestore';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -13,25 +14,23 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { ReusableDataTable } from '@/components/app/reusable-data-table';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { toast } from '@/hooks/use-toast';
+import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+
 
 export default function EmployeesPage() {
-  const employees = useStore(state => state.employees);
-  const addEmployee = useStore(state => state.addEmployee);
-  const updateEmployee = useStore(state => state.updateEmployee);
-  const deleteEmployee = useStore(state => state.deleteEmployee);
+  const firestore = useFirestore();
+
+  const employeesQuery = useMemoFirebase(() => collection(firestore, 'employees'), [firestore]);
+  const { data: employees, isLoading } = useCollection<Employee>(employeesQuery);
 
   const [isFormOpen, setIsFormOpen] = React.useState(false);
   const [selectedEmployee, setSelectedEmployee] = React.useState<Employee | null>(null);
   const [isDeleteAlertOpen, setIsDeleteAlertOpen] = React.useState(false);
-  const [isClient, setIsClient] = React.useState(false);
   
-  React.useEffect(() => {
-    setIsClient(true);
-  }, []);
-
   const handleDeleteEmployee = () => {
     if (selectedEmployee) {
-      deleteEmployee(selectedEmployee.id);
+      const docRef = doc(firestore, 'employees', selectedEmployee.id);
+      deleteDocumentNonBlocking(docRef);
       toast({
         title: '✅ Empleado Eliminado',
         description: `El registro de ${selectedEmployee.nombres} ${selectedEmployee.apellidos} ha sido eliminado.`,
@@ -58,20 +57,12 @@ export default function EmployeesPage() {
     setIsFormOpen(isOpen);
   }
 
-  const onFormSubmit = (data: Omit<Employee, 'id'> | Employee) => {
-    if ('id' in data) {
-      updateEmployee(data as Employee);
-    } else {
-      addEmployee(data);
-    }
-  };
-
-  const columns = getEmployeeColumns(openEditDialog, openDeleteAlert);
+  const columns = React.useMemo(() => getEmployeeColumns(openEditDialog, openDeleteAlert), []);
 
   const sortedEmployees = React.useMemo(() => {
-    if (!isClient) return [];
+    if (!employees) return [];
     return [...employees].sort((a, b) => new Date(b.fechaIngreso).getTime() - new Date(a.fechaIngreso).getTime())
-  }, [employees, isClient]);
+  }, [employees]);
 
   return (
     <div className="space-y-6">
@@ -93,14 +84,11 @@ export default function EmployeesPage() {
                 {selectedEmployee ? 'Editar Datos del Empleado' : 'Registrar Nuevo Empleado'}
               </DialogTitle>
             </DialogHeader>
-            {isClient && (
               <EmployeeForm 
                 key={selectedEmployee?.id || 'new'}
-                onFormSubmit={onFormSubmit} 
                 setFormOpen={setIsFormOpen} 
                 employee={selectedEmployee || undefined}
               />
-            )}
           </DialogContent>
         </Dialog>
       </div>
@@ -114,6 +102,7 @@ export default function EmployeesPage() {
            <ReusableDataTable 
             columns={columns} 
             data={sortedEmployees}
+            isLoading={isLoading}
             filterColumnId="nombres"
             filterPlaceholder="Filtrar por nombre o DNI..."
           />

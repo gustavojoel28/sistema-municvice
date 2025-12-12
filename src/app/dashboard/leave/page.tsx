@@ -2,34 +2,20 @@
 
 import * as React from 'react';
 import { PlusCircle } from 'lucide-react';
-import { useStore } from '@/store/app-store';
 import { Button } from '@/components/ui/button';
 import { LeaveTabs } from '@/components/app/leave/leave-tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { LeaveForm } from '@/components/app/leave/leave-form';
-import type { LeaveRequest } from '@/lib/types';
+import { useAuthContext } from '@/hooks/use-auth-provider';
 
 
 export default function LeavePage() {
-  const { currentUser, addLeaveRequest } = useStore(state => ({
-    currentUser: state.currentUser,
-    addLeaveRequest: state.addLeaveRequest
-  }));
-
+  const { user } = useAuthContext();
   const [isFormOpen, setIsFormOpen] = React.useState(false);
-
-  const handleAddRequest = (newRequest: Omit<LeaveRequest, 'id' | 'employeeId' | 'estado'>) => {
-    if (!currentUser) return;
-    addLeaveRequest({
-      ...newRequest,
-      employeeId: currentUser.id,
-      estado: 'Pendiente',
-    });
-  };
   
-  if (!currentUser) return null;
+  if (!user) return null;
 
-  const canRequestLeave = currentUser.role === 'Empleado' || currentUser.role === 'Jefe de Area';
+  const canRequestLeave = user.role === 'Empleado' || user.role === 'Jefe de Area';
   
   return (
     <div className="space-y-6">
@@ -50,7 +36,7 @@ export default function LeavePage() {
               <DialogHeader>
                 <DialogTitle className="font-headline">Crear Solicitud de Licencia</DialogTitle>
               </DialogHeader>
-              <LeaveForm onFormSubmit={handleAddRequest} setFormOpen={setIsFormOpen} />
+              <LeaveForm setFormOpen={setIsFormOpen} />
             </DialogContent>
           </Dialog>
         )}

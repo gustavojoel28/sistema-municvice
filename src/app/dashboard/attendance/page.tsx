@@ -1,3 +1,5 @@
+// This page is not fully migrated to Firestore yet.
+// It will still use mock data for now.
 'use client';
 
 import * as React from 'react';

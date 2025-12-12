@@ -4,7 +4,9 @@ import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { LogOut, User as UserIcon } from 'lucide-react';
-import { useStore } from '@/store/app-store';
+import { useAuthContext } from '@/hooks/use-auth-provider';
+import { useAuth } from '@/firebase';
+import { signOut } from 'firebase/auth';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
@@ -17,31 +19,29 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { Button } from '../ui/button';
+import { Skeleton } from '../ui/skeleton';
 
 export function DashboardHeader() {
   const router = useRouter();
-  const { currentUser, setCurrentUser } = useStore();
-  const [isClient, setIsClient] = React.useState(false);
+  const { user, isLoading } = useAuthContext();
+  const auth = useAuth();
 
-  React.useEffect(() => {
-    setIsClient(true);
-  }, []);
-
-  const handleLogout = () => {
-    setCurrentUser(null);
+  const handleLogout = async () => {
+    await signOut(auth);
     router.push('/');
   };
   
-  if (!isClient || !currentUser) {
+  if (isLoading || !user) {
     return (
       <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
          <SidebarTrigger className="md:hidden" />
          <div className="relative ml-auto flex-1 md:grow-0" />
+         <Skeleton className="h-10 w-10 rounded-full" />
       </header>
     );
   }
 
-  const userInitials = currentUser.name.split(' ').map(n => n[0]).join('');
+  const userInitials = user.name?.split(' ').map(n => n[0]).join('') || '?';
 
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
@@ -51,7 +51,7 @@ export function DashboardHeader() {
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" className="relative h-10 w-10 rounded-full">
             <Avatar className="h-10 w-10">
-              <AvatarImage src={currentUser.avatar} alt={currentUser.name} />
+              <AvatarImage src={user.avatar} alt={user.name} />
               <AvatarFallback>{userInitials}</AvatarFallback>
             </Avatar>
           </Button>
@@ -59,8 +59,8 @@ export function DashboardHeader() {
         <DropdownMenuContent className="w-56" align="end" forceMount>
           <DropdownMenuLabel className="font-normal">
             <div className="flex flex-col space-y-1">
-              <p className="text-sm font-medium leading-none">{currentUser.name}</p>
-              <p className="text-xs leading-none text-muted-foreground">{currentUser.email}</p>
+              <p className="text-sm font-medium leading-none">{user.name}</p>
+              <p className="text-xs leading-none text-muted-foreground">{user.email}</p>
             </div>
           </DropdownMenuLabel>
           <DropdownMenuSeparator />

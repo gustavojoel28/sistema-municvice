@@ -1,5 +1,5 @@
 export type User = {
-  id: number;
+  id: string; // Corresponds to Firebase Auth UID
   name: string;
   email: string;
   role: 'Admin' | 'Coordinador RRHH' | 'Jefe de Area' | 'Empleado';
@@ -7,13 +7,13 @@ export type User = {
 };
 
 export type Employee = {
-  id: number;
+  id: string; // Corresponds to Firebase Auth UID
   dni: string;
   nombres: string;
   apellidos: string;
   cargo: string;
   area: 'Administración' | 'TI' | 'Logística' | 'Obras Públicas' | 'Servicios Sociales';
-  fechaIngreso: string;
+  fechaIngreso: string; // ISO 8601 string
   salario: number;
   diasVacaciones: number;
   estado: 'Activo' | 'Licencia' | 'Inactivo';
@@ -21,17 +21,17 @@ export type Employee = {
 };
 
 export type Attendance = {
-  id: number;
-  employeeId: number;
-  date: string;
+  id: string; // Firestore document ID
+  employeeId: string; // Firebase Auth UID
+  date: string; // YYYY-MM-DD
   checkIn: string | null;
   checkOut: string | null;
   status: 'Puntual' | 'Tarde' | 'Falta';
 };
 
 export type Payroll = {
-  id: number;
-  employeeId: number;
+  id: string; // Firestore document ID
+  employeeId: string; // Firebase Auth UID
   periodo: string;
   sueldoBase: number;
   bonificaciones: number;
@@ -41,19 +41,28 @@ export type Payroll = {
 };
 
 export type LeaveRequest = {
-  id: number;
-  employeeId: number;
+  id: string; // Firestore document ID
+  employeeId: string; // Firebase Auth UID
   tipo: 'Vacaciones' | 'Permiso';
-  fechaInicio: string;
-  fechaFin: string;
+  fechaInicio: string; // ISO 8601 string
+  fechaFin: string; // ISO 8601 string
   motivo: string;
   estado: 'Pendiente' | 'Aprobado' | 'Rechazado';
 };
 
 export type Alert = {
   id: string;
-  employeeId: number;
+  employeeId: string; // Firebase Auth UID
   type: 'Ausencia no Justificada' | 'Reincidencia de Tardanzas';
   date: string;
   description: string;
 };
+
+// Represents the structure of the user document in /users/{uid}
+export type UserProfile = {
+  uid: string;
+  email: string;
+  role: 'Admin' | 'Coordinador RRHH' | 'Jefe de Area' | 'Empleado';
+  displayName: string;
+  avatarUrl: string;
+}

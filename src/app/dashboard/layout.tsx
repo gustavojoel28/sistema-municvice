@@ -1,22 +1,27 @@
 'use client';
 
 import * as React from 'react';
-import { useStore } from '@/store/app-store';
 import { DashboardLayout as InnerDashboardLayout } from "@/components/app/dashboard-layout";
 import { useRouter } from 'next/navigation';
+import { useAuthContext } from '@/hooks/use-auth-provider';
+import { Loader2 } from 'lucide-react';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const currentUser = useStore(state => state.currentUser);
+  const { user, isLoading } = useAuthContext();
   const router = useRouter();
 
   React.useEffect(() => {
-    if (!currentUser) {
+    if (!isLoading && !user) {
       router.push('/');
     }
-  }, [currentUser, router]);
+  }, [user, isLoading, router]);
 
-  if (!currentUser) {
-    return <div>Cargando...</div>;
+  if (isLoading || !user) {
+    return (
+      <div className="flex h-screen w-full items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
   }
   
   return <InnerDashboardLayout>{children}</InnerDashboardLayout>;

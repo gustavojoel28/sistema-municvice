@@ -16,7 +16,7 @@ export const columns: ColumnDef<AttendanceWithEmployee>[] = [
     header: 'Empleado',
     cell: ({ row }) => {
       const employees = useStore.getState().employees;
-      const getEmployeeInfo = (employeeId: number) => {
+      const getEmployeeInfo = (employeeId: string) => {
         return employees.find((e) => e.id === employeeId);
       };
       const employee = getEmployeeInfo(row.original.employeeId);
@@ -38,7 +38,7 @@ export const columns: ColumnDef<AttendanceWithEmployee>[] = [
     },
     accessorFn: (row) => {
         const employees = useStore.getState().employees;
-        const getEmployeeInfo = (employeeId: number) => {
+        const getEmployeeInfo = (employeeId: string) => {
             return employees.find((e) => e.id === employeeId);
         };
         const employee = getEmployeeInfo(row.employeeId);

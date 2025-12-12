@@ -1,61 +1,68 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { Briefcase, Loader2 } from 'lucide-react';
-import { useStore } from '@/store/app-store';
+import { Briefcase, Loader2, UserPlus } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { toast } from '@/hooks/use-toast';
+import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/firebase';
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
+import { doc, setDoc } from 'firebase/firestore';
+import { useFirestore } from '@/firebase';
 
 export default function LoginPage() {
-  const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
-  const { employees, setCurrentUser } = useStore();
+  const [isSignUp, setIsSignUp] = useState(false);
+  const [email, setEmail] = useState('jefe.ti@munivice.gob.pe');
+  const [password, setPassword] = useState('password');
+  const [name, setName] = useState('');
 
-  const handleLogin = (event: React.FormEvent<HTMLFormElement>) => {
+  const auth = useAuth();
+  const firestore = useFirestore();
+  const { toast } = useToast();
+
+  const handleAuthAction = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setIsLoading(true);
 
-    const form = event.currentTarget;
-    const dniInput = form.elements.namedItem('dni') as HTMLInputElement;
-    const dni = dniInput.value;
-    
-    // Find user by DNI
-    const userToLogin = employees.find(e => e.dni === dni);
-    
-    if (userToLogin) {
-        const userRoleMap = {
-            'Jefe de TI': 'Admin',
-            'Coordinadora de RRHH': 'Coordinador RRHH',
-            'Jefe de Obras': 'Jefe de Area',
-        }
-        const role = (userRoleMap[userToLogin.cargo as keyof typeof userRoleMap] || 'Empleado');
-        
-        setCurrentUser({
-            id: userToLogin.id,
-            name: `${userToLogin.nombres} ${userToLogin.apellidos}`,
-            email: `${userToLogin.nombres.charAt(0).toLowerCase()}.${userToLogin.apellidos.split(' ')[0].toLowerCase()}@munivice.gob.pe`,
-            role: role as any,
-            avatar: userToLogin.avatarUrl
+    try {
+      if (isSignUp) {
+        // Sign Up
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        const user = userCredential.user;
+
+        // Create a user profile document in Firestore
+        await setDoc(doc(firestore, "users", user.uid), {
+          uid: user.uid,
+          email: user.email,
+          displayName: name,
+          role: "Empleado", // Default role
+          avatarUrl: ''
         });
 
-        setTimeout(() => {
-          router.push('/dashboard');
-        }, 1000);
-
-    } else {
-      setTimeout(() => {
         toast({
-          variant: "destructive",
-          title: "Error de Autenticación",
-          description: "No se encontró ningún empleado con el DNI proporcionado.",
+          title: "✅ Cuenta Creada",
+          description: "Tu cuenta ha sido creada exitosamente. Ahora puedes iniciar sesión.",
         });
-        setIsLoading(false);
-      }, 500);
+        setIsSignUp(false); // Switch back to login view
+
+      } else {
+        // Sign In
+        await signInWithEmailAndPassword(auth, email, password);
+        // The AuthProvider will handle the redirect
+      }
+    } catch (error: any) {
+      console.error(error);
+      toast({
+        variant: "destructive",
+        title: "Error de Autenticación",
+        description: error.message || "Ocurrió un error.",
+      });
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -74,30 +81,41 @@ export default function LoginPage() {
 
         <Card className="w-full">
           <CardHeader>
-            <CardTitle className="font-headline text-2xl">Iniciar Sesión</CardTitle>
-            <CardDescription>Ingrese a su cuenta para acceder al portal</CardDescription>
+            <CardTitle className="font-headline text-2xl">{isSignUp ? 'Crear Cuenta' : 'Iniciar Sesión'}</CardTitle>
+            <CardDescription>{isSignUp ? 'Completa tus datos para registrarte' : 'Ingrese a su cuenta para acceder al portal'}</CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleLogin} className="space-y-4">
+            <form onSubmit={handleAuthAction} className="space-y-4">
+              {isSignUp && (
+                <div className="space-y-2 text-left">
+                  <Label htmlFor="name">Nombre Completo</Label>
+                  <Input id="name" name="name" type="text" placeholder="Tu nombre" required value={name} onChange={(e) => setName(e.target.value)} />
+                </div>
+              )}
               <div className="space-y-2 text-left">
-                <Label htmlFor="dni">DNI</Label>
-                <Input id="dni" name="dni" type="text" placeholder="Su número de DNI" required defaultValue="72345678" />
+                <Label htmlFor="email">Email</Label>
+                <Input id="email" name="email" type="email" placeholder="tu@email.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
               </div>
               <div className="space-y-2 text-left">
                 <Label htmlFor="password">Contraseña</Label>
-                <Input id="password" type="password" required defaultValue="password" />
+                <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
               </div>
               <Button type="submit" className="w-full" disabled={isLoading}>
                 {isLoading ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Ingresando...
+                    {isSignUp ? 'Registrando...' : 'Ingresando...'}
                   </>
                 ) : (
-                  'Ingresar'
+                  isSignUp ? 'Crear Cuenta' : 'Ingresar'
                 )}
               </Button>
             </form>
+             <div className="mt-4 text-center">
+                <Button variant="link" onClick={() => setIsSignUp(!isSignUp)}>
+                  {isSignUp ? '¿Ya tienes una cuenta? Inicia Sesión' : '¿No tienes una cuenta? Regístrate'}
+                </Button>
+            </div>
           </CardContent>
         </Card>
         <p className="mt-4 text-xs text-muted-foreground">

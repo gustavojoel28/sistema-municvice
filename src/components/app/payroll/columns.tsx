@@ -106,13 +106,13 @@ const generatePayslipPDF = (payroll: Payroll, employee: Employee) => {
 
 export const getPayrollColumns = (
   onAnalyze: (payroll: Payroll) => void,
-  analyzingId: number | null
+  analyzingId: string | null
 ): ColumnDef<PayrollWithEmployee>[] => {
   const employees = useStore.getState().employees;
   const updatePayrollStatus = useStore.getState().updatePayrollStatus;
-  const getEmployeeInfo = (employeeId: number) => employees.find((e) => e.id === employeeId);
+  const getEmployeeInfo = (employeeId: string) => employees.find((e) => e.id === employeeId);
 
-  const handleStatusChange = (id: number) => {
+  const handleStatusChange = (id: string) => {
     updatePayrollStatus(id, 'Pagado');
     toast({
       title: '✅ Pago Registrado',

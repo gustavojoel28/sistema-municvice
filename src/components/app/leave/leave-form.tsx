@@ -5,13 +5,16 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Loader2 } from 'lucide-react';
+import { useFirestore } from '@/firebase';
+import { collection, doc } from 'firebase/firestore';
+import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { useAuthContext } from '@/hooks/use-auth-provider';
 
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/hooks/use-toast';
-import type { LeaveRequest } from '@/lib/types';
 import { Input } from '@/components/ui/input';
 
 const formSchema = z.object({
@@ -33,15 +36,18 @@ const formSchema = z.object({
   path: ['fechaFin'],
 });
 
+type LeaveFormValues = z.infer<typeof formSchema>;
+
 type LeaveFormProps = {
-  onFormSubmit: (data: Omit<LeaveRequest, 'id' | 'employeeId' | 'estado'>) => void;
   setFormOpen: (isOpen: boolean) => void;
 };
 
-export function LeaveForm({ onFormSubmit, setFormOpen }: LeaveFormProps) {
+export function LeaveForm({ setFormOpen }: LeaveFormProps) {
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const firestore = useFirestore();
+  const { user } = useAuthContext();
 
-  const form = useForm<z.infer<typeof formSchema>>({
+  const form = useForm<LeaveFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       tipo: 'Permiso',
@@ -51,21 +57,33 @@ export function LeaveForm({ onFormSubmit, setFormOpen }: LeaveFormProps) {
     },
   });
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
+  function onSubmit(values: LeaveFormValues) {
+    if (!user) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Debe iniciar sesión para crear una solicitud.' });
+        return;
+    }
     setIsSubmitting(true);
-    setTimeout(() => {
-      onFormSubmit({
+
+    const collectionRef = collection(firestore, 'leave_requests');
+    
+    const newRequest = {
         ...values,
         fechaInicio: new Date(values.fechaInicio).toISOString(),
         fechaFin: new Date(values.fechaFin).toISOString(),
-      });
-      setIsSubmitting(false);
-      setFormOpen(false);
-      toast({
-        title: '✅ Solicitud Enviada',
-        description: 'Su solicitud ha sido registrada y está pendiente de aprobación.',
-      });
-    }, 1000);
+        employeeId: user.uid,
+        estado: 'Pendiente',
+    };
+
+    addDocumentNonBlocking(collectionRef, newRequest);
+
+    setTimeout(() => {
+        setIsSubmitting(false);
+        setFormOpen(false);
+        toast({
+            title: '✅ Solicitud Enviada',
+            description: 'Su solicitud ha sido registrada y está pendiente de aprobación.',
+        });
+    }, 1200);
   }
 
   return (

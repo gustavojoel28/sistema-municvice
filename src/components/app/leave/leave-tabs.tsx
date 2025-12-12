@@ -5,29 +5,52 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ReusableDataTable } from '@/components/app/reusable-data-table';
 import { getLeaveColumns } from '@/components/app/leave/columns';
-import type { LeaveRequest } from '@/lib/types';
+import type { LeaveRequest, Employee } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
-import { useStore } from '@/store/app-store';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection, query, where } from 'firebase/firestore';
+import { useAuthContext } from '@/hooks/use-auth-provider';
+
+type LeaveWithEmployeeName = LeaveRequest & { employeeName?: string };
 
 export function LeaveTabs() {
-  const { leaveRequests, currentUser } = useStore(state => ({
-    leaveRequests: state.leaveRequests,
-    currentUser: state.currentUser,
-  }));
-  const columns = getLeaveColumns();
+  const { user } = useAuthContext();
+  const firestore = useFirestore();
+
+  const employeesQuery = useMemoFirebase(() => collection(firestore, 'employees'), [firestore]);
+  const { data: employees } = useCollection<Employee>(employeesQuery);
+
+  const leaveRequestsQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    if (user.role === 'Empleado') {
+      return query(collection(firestore, 'leave_requests'), where('employeeId', '==', user.uid));
+    }
+    return collection(firestore, 'leave_requests');
+  }, [firestore, user]);
+
+  const { data: leaveRequests, isLoading } = useCollection<LeaveRequest>(leaveRequestsQuery);
+
+  const enrichedRequests = React.useMemo(() => {
+    if (!leaveRequests || !employees) return [];
+    return leaveRequests.map(req => {
+      const employee = employees.find(e => e.id === req.employeeId);
+      return {
+        ...req,
+        employeeName: employee ? `${employee.nombres} ${employee.apellidos}` : 'Desconocido',
+      }
+    })
+  }, [leaveRequests, employees]);
+
+  const columns = React.useMemo(() => getLeaveColumns(employees || []), [employees]);
   
-  if (!currentUser) return null;
+  if (!user) return null;
 
-  const userRequests = leaveRequests.filter(req => req.employeeId === currentUser.id);
-
-  // Filter logic for managers/HR
-  const pendingRequests = leaveRequests.filter(req => req.estado === 'Pendiente');
-  const approvedRequests = leaveRequests.filter(req => req.estado === 'Aprobado');
-  const rejectedRequests = leaveRequests.filter(req => req.estado === 'Rechazado');
-
+  const pendingRequests = enrichedRequests.filter(req => req.estado === 'Pendiente');
+  const approvedRequests = enrichedRequests.filter(req => req.estado === 'Aprobado');
+  const rejectedRequests = enrichedRequests.filter(req => req.estado === 'Rechazado');
   const pendingCount = pendingRequests.length;
   
-  if (currentUser.role === 'Empleado') {
+  if (user.role === 'Empleado') {
     return (
        <Card>
           <CardHeader>
@@ -37,7 +60,8 @@ export function LeaveTabs() {
           <CardContent>
              <ReusableDataTable
               columns={columns}
-              data={userRequests}
+              data={enrichedRequests}
+              isLoading={isLoading}
               filterColumnId="tipo"
               filterPlaceholder="Filtrar por tipo..."
             />
@@ -66,6 +90,7 @@ export function LeaveTabs() {
             <ReusableDataTable
               columns={columns}
               data={pendingRequests}
+              isLoading={isLoading}
               filterColumnId="employeeName"
               filterPlaceholder="Filtrar por empleado..."
             />
@@ -82,6 +107,7 @@ export function LeaveTabs() {
             <ReusableDataTable
               columns={columns}
               data={approvedRequests}
+              isLoading={isLoading}
               filterColumnId="employeeName"
               filterPlaceholder="Filtrar por empleado..."
             />
@@ -98,6 +124,7 @@ export function LeaveTabs() {
             <ReusableDataTable
               columns={columns}
               data={rejectedRequests}
+              isLoading={isLoading}
               filterColumnId="employeeName"
               filterPlaceholder="Filtrar por empleado..."
             />

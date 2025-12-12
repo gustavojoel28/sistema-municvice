@@ -41,7 +41,7 @@ export function LeaveTabs() {
     })
   }, [leaveRequests, employees]);
 
-  const columns = React.useMemo(() => getLeaveColumns(employees || []), [employees]);
+  const columns = React.useMemo(() => getLeaveColumns(employees || [], user, firestore), [employees, user, firestore]);
   
   if (!user) return null;
 

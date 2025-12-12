@@ -6,24 +6,19 @@ import { ThumbsUp, ThumbsDown, CalendarCheck, CalendarClock, CalendarX } from 'l
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import type { Employee, LeaveRequest } from '@/lib/types';
+import type { Employee, LeaveRequest, User } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { toast } from '@/hooks/use-toast';
-import { useAuthContext } from '@/hooks/use-auth-provider';
 import { Progress } from '@/components/ui/progress';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { doc } from 'firebase/firestore';
-import { useFirestore } from '@/firebase';
+import { doc, type Firestore } from 'firebase/firestore';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 
 type LeaveWithEmployee = LeaveRequest & { employeeName: string };
 
 
-export const getLeaveColumns = (employees: Employee[]): ColumnDef<LeaveWithEmployee>[] => {
-
-  const { user } = useAuthContext.getState();
-  const firestore = useFirestore.getState();
+export const getLeaveColumns = (employees: Employee[], user: User | null, firestore: Firestore | null): ColumnDef<LeaveWithEmployee>[] => {
 
   const getEmployeeInfo = (employeeId: string) => employees.find((e) => e.id === employeeId);
 
@@ -31,6 +26,7 @@ export const getLeaveColumns = (employees: Employee[]): ColumnDef<LeaveWithEmplo
     id: string,
     newStatus: 'Aprobado' | 'Rechazado'
   ) => {
+    if (!firestore) return;
     const docRef = doc(firestore, 'leave_requests', id);
     setDocumentNonBlocking(docRef, { estado: newStatus }, { merge: true });
 

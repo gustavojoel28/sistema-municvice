@@ -27,11 +27,13 @@ import {
 import { useStore } from '@/store/app-store';
 import { format } from 'date-fns';
 import { DashboardAlerts } from './alerts';
+import { useAuthContext } from '@/hooks/use-auth-provider';
 
 export function DashboardOverview() {
   const employees = useStore(state => state.employees);
   const attendances = useStore(state => state.attendances);
   const leaveRequests = useStore(state => state.leaveRequests);
+  const { user } = useAuthContext();
 
   const [isClient, setIsClient] = React.useState(false);
   React.useEffect(() => {
@@ -61,7 +63,9 @@ export function DashboardOverview() {
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <h1 className="font-headline text-3xl font-bold tracking-tight">Panel de Control</h1>
+        <h1 className="font-headline text-3xl font-bold tracking-tight">
+          {user ? `Bienvenido, ${user.name}` : 'Panel de Control'}
+        </h1>
         <p className="text-muted-foreground">Una vista general de las métricas de RRHH.</p>
       </div>
 

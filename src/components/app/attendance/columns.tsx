@@ -3,14 +3,9 @@
 import { ColumnDef } from '@tanstack/react-table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { employees } from '@/lib/data';
 import type { Attendance } from '@/lib/types';
 import { cn } from '@/lib/utils';
-
-// Helper to get employee info
-const getEmployeeInfo = (employeeId: number) => {
-  return employees.find((e) => e.id === employeeId);
-};
+import { useStore } from '@/store/app-store';
 
 // Add a helper property to Attendance for filtering
 type AttendanceWithEmployee = Attendance & { employeeName: string };
@@ -20,6 +15,10 @@ export const columns: ColumnDef<AttendanceWithEmployee>[] = [
     accessorKey: 'employeeName',
     header: 'Empleado',
     cell: ({ row }) => {
+      const employees = useStore.getState().employees;
+      const getEmployeeInfo = (employeeId: number) => {
+        return employees.find((e) => e.id === employeeId);
+      };
       const employee = getEmployeeInfo(row.original.employeeId);
       return (
         <div className="flex items-center gap-3">
@@ -38,6 +37,10 @@ export const columns: ColumnDef<AttendanceWithEmployee>[] = [
       );
     },
     accessorFn: (row) => {
+        const employees = useStore.getState().employees;
+        const getEmployeeInfo = (employeeId: number) => {
+            return employees.find((e) => e.id === employeeId);
+        };
         const employee = getEmployeeInfo(row.employeeId);
         return `${employee?.nombres} ${employee?.apellidos}`;
     }

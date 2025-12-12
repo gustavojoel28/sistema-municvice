@@ -4,17 +4,19 @@ import * as React from 'react';
 import { Download } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { useStore } from '@/store/app-store';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ReusableDataTable } from '@/components/app/reusable-data-table';
 import { columns } from '@/components/app/attendance/columns';
-import { attendances as allAttendances, employees } from '@/lib/data';
 import { Input } from '@/components/ui/input';
 import { toast } from '@/hooks/use-toast';
 import type { Attendance } from '@/lib/types';
 
 export default function AttendancePage() {
+  const allAttendances = useStore(state => state.attendances);
+  const employees = useStore(state => state.employees);
   const [date, setDate] = React.useState<Date>(new Date());
   const [filteredAttendances, setFilteredAttendances] = React.useState<Attendance[]>([]);
   const [isClient, setIsClient] = React.useState(false);
@@ -28,7 +30,7 @@ export default function AttendancePage() {
       const today = new Date();
       today.setHours(0, 0, 0, 0);
 
-      if (date > today) {
+      if (new Date(date).setHours(0, 0, 0, 0) > today.getTime()) {
         toast({
           variant: "destructive",
           title: "Fecha no válida",
@@ -41,7 +43,7 @@ export default function AttendancePage() {
         setFilteredAttendances(dataForDate);
       }
     }
-  }, [date]);
+  }, [date, allAttendances]);
 
   const handleDateChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const dateValue = event.target.valueAsDate;

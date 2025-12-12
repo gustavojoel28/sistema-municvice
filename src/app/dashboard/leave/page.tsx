@@ -2,28 +2,27 @@
 
 import * as React from 'react';
 import { PlusCircle } from 'lucide-react';
+import { useStore } from '@/store/app-store';
 import { Button } from '@/components/ui/button';
 import { LeaveTabs } from '@/components/app/leave/leave-tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { LeaveForm } from '@/components/app/leave/leave-form';
-import { leaveRequests as initialLeaveRequests } from '@/lib/data';
 import type { LeaveRequest } from '@/lib/types';
 
 
 export default function LeavePage() {
-  const [leaveRequests, setLeaveRequests] = React.useState(initialLeaveRequests);
+  const leaveRequests = useStore(state => state.leaveRequests);
+  const setLeaveRequests = useStore(state => state.setLeaveRequests);
+  const addLeaveRequest = useStore(state => state.addLeaveRequest);
+
   const [isFormOpen, setIsFormOpen] = React.useState(false);
 
-  const addLeaveRequest = (newRequest: Omit<LeaveRequest, 'id' | 'employeeId' | 'estado'>) => {
-    setLeaveRequests(prev => [
-      ...prev,
-      {
-        ...newRequest,
-        id: prev.length + 1,
-        employeeId: 2, // Mocking as current user (Coordinador)
-        estado: 'Pendiente',
-      }
-    ]);
+  const handleAddRequest = (newRequest: Omit<LeaveRequest, 'id' | 'employeeId' | 'estado'>) => {
+    addLeaveRequest({
+      ...newRequest,
+      employeeId: 2, // Mocking as current user (Coordinador)
+      estado: 'Pendiente',
+    });
   };
 
   // Mocked role, in a real app this would come from an auth context
@@ -48,7 +47,7 @@ export default function LeavePage() {
               <DialogHeader>
                 <DialogTitle className="font-headline">Crear Solicitud de Licencia</DialogTitle>
               </DialogHeader>
-              <LeaveForm onFormSubmit={addLeaveRequest} setFormOpen={setIsFormOpen} />
+              <LeaveForm onFormSubmit={handleAddRequest} setFormOpen={setIsFormOpen} />
             </DialogContent>
           </Dialog>
         )}

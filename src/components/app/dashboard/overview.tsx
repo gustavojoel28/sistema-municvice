@@ -22,11 +22,22 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { employees, attendances, leaveRequests } from '@/lib/data';
+import { useStore } from '@/store/app-store';
+import { format } from 'date-fns';
 
 export function DashboardOverview() {
+  const employees = useStore(state => state.employees);
+  const attendances = useStore(state => state.attendances);
+  const leaveRequests = useStore(state => state.leaveRequests);
+
   const totalEmployees = employees.length;
-  const todayAttendance = attendances.filter(a => a.status === 'Puntual' || a.status === 'Tarde').length;
+
+  const todayStr = format(new Date(), 'yyyy-MM-dd');
+  const todayAttendances = attendances.filter(a => a.date === todayStr);
+
+  const todayPresent = todayAttendances.filter(a => a.status === 'Puntual' || a.status === 'Tarde').length;
+  const todayLate = todayAttendances.filter(a => a.status === 'Tarde').length;
+  
   const pendingLeaves = leaveRequests.filter(l => l.status === 'Pendiente').length;
 
   const employeeByArea = employees.reduce((acc, employee) => {
@@ -63,8 +74,8 @@ export function DashboardOverview() {
             <Activity className="h-5 w-5 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{todayAttendance} / {employees.length}</div>
-            <p className="text-xs text-muted-foreground">{attendances.filter(a => a.status === 'Tarde').length} tardanzas hoy</p>
+            <div className="text-2xl font-bold">{todayPresent} / {totalEmployees}</div>
+            <p className="text-xs text-muted-foreground">{todayLate} tardanzas hoy</p>
           </CardContent>
         </Card>
         <Card>

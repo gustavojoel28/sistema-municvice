@@ -13,22 +13,25 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { employees } from '@/lib/data';
 import type { Payroll } from '@/lib/types';
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { useStore } from '@/store/app-store';
 
 type PayrollWithEmployee = Payroll & { employeeName: string };
 
 const formatCurrency = (amount: number) =>
   new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' }).format(amount);
 
-const getEmployeeInfo = (employeeId: number) => employees.find((e) => e.id === employeeId);
 
 export const getPayrollColumns = (
   onAnalyze: (payroll: Payroll) => void,
   analyzingId: number | null
-): ColumnDef<PayrollWithEmployee>[] => [
+): ColumnDef<PayrollWithEmployee>[] => {
+  const employees = useStore.getState().employees;
+  const getEmployeeInfo = (employeeId: number) => employees.find((e) => e.id === employeeId);
+
+  return [
   {
     accessorKey: 'employeeName',
     header: 'Empleado',
@@ -69,8 +72,7 @@ export const getPayrollColumns = (
   },
   {
     accessorKey: 'neto',
-    header: () => <div className="text-right">Neto a Pagar</div>,
-    cell: ({ row }) => <div className="text-right font-bold">{formatCurrency(row.original.neto)}</div>,
+    header: () => <div className="text-right font-bold">{formatCurrency(row.original.neto)}</div>,
   },
   {
     accessorKey: 'estado',
@@ -115,4 +117,4 @@ export const getPayrollColumns = (
       );
     },
   },
-];
+]};

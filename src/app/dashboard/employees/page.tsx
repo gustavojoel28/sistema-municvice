@@ -2,10 +2,10 @@
 
 import * as React from 'react';
 import { PlusCircle } from 'lucide-react';
+import { useStore } from '@/store/app-store';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { employees as initialEmployees } from '@/lib/data';
 import type { Employee } from '@/lib/types';
 import { getEmployeeColumns } from '@/components/app/employees/columns';
 import { EmployeeForm } from '@/components/app/employees/employee-form';
@@ -15,38 +15,23 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { toast } from '@/hooks/use-toast';
 
 export default function EmployeesPage() {
-  const [employees, setEmployees] = React.useState<Employee[]>(() =>
-    [...initialEmployees].sort((a, b) => new Date(b.fechaIngreso).getTime() - new Date(a.fechaIngreso).getTime())
-  );
+  const employees = useStore(state => state.employees);
+  const addEmployee = useStore(state => state.addEmployee);
+  const updateEmployee = useStore(state => state.updateEmployee);
+  const deleteEmployee = useStore(state => state.deleteEmployee);
+
   const [isFormOpen, setIsFormOpen] = React.useState(false);
   const [selectedEmployee, setSelectedEmployee] = React.useState<Employee | null>(null);
   const [isDeleteAlertOpen, setIsDeleteAlertOpen] = React.useState(false);
   const [isClient, setIsClient] = React.useState(false);
-
+  
   React.useEffect(() => {
     setIsClient(true);
   }, []);
-  
-  const sortEmployees = (employeeList: Employee[]) =>
-    [...employeeList].sort((a, b) => new Date(b.fechaIngreso).getTime() - new Date(a.fechaIngreso).getTime());
-
-
-  const handleAddEmployee = (newEmployee: Omit<Employee, 'id'>) => {
-    const newId = employees.reduce((maxId, emp) => Math.max(emp.id, maxId), 0) + 1;
-    const employeeToAdd: Employee = {
-      ...newEmployee,
-      id: newId,
-    };
-    setEmployees(prev => sortEmployees([employeeToAdd, ...prev]));
-  };
-
-  const handleUpdateEmployee = (updatedEmployee: Employee) => {
-    setEmployees(prev => sortEmployees(prev.map(emp => emp.id === updatedEmployee.id ? updatedEmployee : emp)));
-  };
 
   const handleDeleteEmployee = () => {
     if (selectedEmployee) {
-      setEmployees(prev => prev.filter(emp => emp.id !== selectedEmployee.id));
+      deleteEmployee(selectedEmployee.id);
       toast({
         title: '✅ Empleado Eliminado',
         description: `El registro de ${selectedEmployee.nombres} ${selectedEmployee.apellidos} ha sido eliminado.`,
@@ -75,13 +60,18 @@ export default function EmployeesPage() {
 
   const onFormSubmit = (data: Omit<Employee, 'id'> | Employee) => {
     if ('id' in data) {
-      handleUpdateEmployee(data as Employee);
+      updateEmployee(data as Employee);
     } else {
-      handleAddEmployee(data);
+      addEmployee(data);
     }
   };
 
   const columns = getEmployeeColumns(openEditDialog, openDeleteAlert);
+
+  const sortedEmployees = React.useMemo(() => 
+    [...employees].sort((a, b) => new Date(b.fechaIngreso).getTime() - new Date(a.fechaIngreso).getTime()),
+    [employees]
+  );
 
   return (
     <div className="space-y-6">
@@ -123,7 +113,7 @@ export default function EmployeesPage() {
         <CardContent>
            <ReusableDataTable 
             columns={columns} 
-            data={employees}
+            data={sortedEmployees}
             filterColumnId="nombres"
             filterPlaceholder="Filtrar por nombre o DNI..."
           />

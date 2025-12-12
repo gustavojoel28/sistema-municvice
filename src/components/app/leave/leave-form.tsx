@@ -101,7 +101,7 @@ export function LeaveForm({ onFormSubmit, setFormOpen }: LeaveFormProps) {
                     </FormControl>
                   </PopoverTrigger>
                   <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar mode="single" selected={field.value} onSelect={field.onChange} disabled={(date) => date < new Date()} initialFocus />
+                    <Calendar locale={es} mode="single" selected={field.value} onSelect={field.onChange} disabled={(date) => date < new Date(new Date().setHours(0,0,0,0))} initialFocus />
                   </PopoverContent>
                 </Popover>
                 <FormMessage />
@@ -124,7 +124,7 @@ export function LeaveForm({ onFormSubmit, setFormOpen }: LeaveFormProps) {
                     </FormControl>
                   </PopoverTrigger>
                   <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar mode="single" selected={field.value} onSelect={field.onChange} disabled={(date) => date < (form.getValues('fechaInicio') || new Date())} initialFocus />
+                    <Calendar locale={es} mode="single" selected={field.value} onSelect={field.onChange} disabled={(date) => date < (form.getValues('fechaInicio') || new Date(new Date().setHours(0,0,0,0)))} initialFocus />
                   </PopoverContent>
                 </Popover>
                 <FormMessage />

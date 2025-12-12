@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { Briefcase, Loader2, UserPlus } from 'lucide-react';
+import { Briefcase, Loader2 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -12,6 +13,7 @@ import { useAuth } from '@/firebase';
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
 import { doc, setDoc } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
+import { useAuthContext } from '@/hooks/use-auth-provider';
 
 export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
@@ -19,10 +21,25 @@ export default function LoginPage() {
   const [email, setEmail] = useState('jefe.ti@munivice.gob.pe');
   const [password, setPassword] = useState('password');
   const [name, setName] = useState('');
-
+  
   const auth = useAuth();
   const firestore = useFirestore();
   const { toast } = useToast();
+  const router = useRouter();
+  const { user, isLoading: isAuthLoading } = useAuthContext();
+
+  if (isAuthLoading) {
+    return (
+       <div className="flex h-screen w-full items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (user) {
+    router.push('/dashboard');
+    return null;
+  }
 
   const handleAuthAction = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -39,7 +56,7 @@ export default function LoginPage() {
           uid: user.uid,
           email: user.email,
           displayName: name,
-          role: "Empleado", // Default role
+          role: "Empleado", // Default role for new signups
           avatarUrl: ''
         });
 
@@ -52,14 +69,14 @@ export default function LoginPage() {
       } else {
         // Sign In
         await signInWithEmailAndPassword(auth, email, password);
-        // The AuthProvider will handle the redirect
+        router.push('/dashboard');
       }
     } catch (error: any) {
       console.error(error);
       toast({
         variant: "destructive",
         title: "Error de Autenticación",
-        description: error.message || "Ocurrió un error.",
+        description: error.code === 'auth/invalid-credential' ? 'Las credenciales no son correctas.' : (error.message || "Ocurrió un error."),
       });
     } finally {
       setIsLoading(false);
@@ -67,7 +84,7 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center p-4">
+    <main className="flex min-h-screen flex-col items-center justify-center p-4 bg-background">
       <div className="flex w-full max-w-sm flex-col items-center text-center">
         <div className="mb-6 flex items-center gap-3">
           <div className="rounded-lg bg-primary p-3 text-primary-foreground">
@@ -94,7 +111,7 @@ export default function LoginPage() {
               )}
               <div className="space-y-2 text-left">
                 <Label htmlFor="email">Email</Label>
-                <Input id="email" name="email" type="email" placeholder="tu@email.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
+                <Input id="email" name="email" type="email" placeholder="tu@email.com" required value={email} onChange={(e) => setEmail(e.target.value)} className="text-base" />
               </div>
               <div className="space-y-2 text-left">
                 <Label htmlFor="password">Contraseña</Label>

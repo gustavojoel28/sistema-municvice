@@ -1,9 +1,9 @@
 'use client';
 
 import * as React from 'react';
-import { PlusCircle } from 'lucide-react';
+import { PlusCircle, UploadCloud } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, doc } from 'firebase/firestore';
+import { collection, doc, writeBatch } from 'firebase/firestore';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -15,6 +15,7 @@ import { ReusableDataTable } from '@/components/app/reusable-data-table';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { toast } from '@/hooks/use-toast';
 import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { employees as initialEmployees } from '@/lib/data';
 
 
 export default function EmployeesPage() {
@@ -26,6 +27,7 @@ export default function EmployeesPage() {
   const [isFormOpen, setIsFormOpen] = React.useState(false);
   const [selectedEmployee, setSelectedEmployee] = React.useState<Employee | null>(null);
   const [isDeleteAlertOpen, setIsDeleteAlertOpen] = React.useState(false);
+  const [isSeeding, setIsSeeding] = React.useState(false);
   
   const handleDeleteEmployee = () => {
     if (selectedEmployee) {
@@ -38,6 +40,58 @@ export default function EmployeesPage() {
     }
     setIsDeleteAlertOpen(false);
     setSelectedEmployee(null);
+  };
+
+  const handleSeedData = async () => {
+    if (!firestore) return;
+    setIsSeeding(true);
+
+    try {
+      const batch = writeBatch(firestore);
+      const employeesCollection = collection(firestore, 'employees');
+      
+      initialEmployees.forEach((employee) => {
+        // We use the predefined user UIDs for the first few employees to link them correctly
+        let docId;
+        if (employee.id === 1) docId = 'f6sXLJwqYVZ7NjCuJvyCXGX5qAl1'; // jefe.ti@
+        else if (employee.id === 2) docId = 'uF9O1E3j4bH2gS7k8L9P0Q'; // rrhh@
+        else if (employee.id === 'admin') docId = 'aD1m2I3n4S5t6R7a8T9o0r'; // admin@
+        else docId = doc(employeesCollection).id;
+        
+        const docRef = doc(employeesCollection, docId);
+        
+        const dataToSubmit: Omit<Employee, 'id'> = {
+            dni: employee.dni,
+            nombres: employee.nombres,
+            apellidos: employee.apellidos,
+            cargo: employee.cargo,
+            area: employee.area,
+            fechaIngreso: employee.fechaIngreso,
+            salario: employee.salario,
+            diasVacaciones: employee.diasVacaciones,
+            estado: employee.estado,
+            avatarUrl: employee.avatarUrl
+        };
+        const finalData = { id: docId, ...dataToSubmit };
+        batch.set(docRef, finalData);
+      });
+
+      await batch.commit();
+
+      toast({
+        title: '✅ Datos Cargados',
+        description: 'Los empleados de ejemplo han sido cargados en Firestore.',
+      });
+    } catch (error) {
+      console.error('Error seeding data:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'No se pudieron cargar los datos de ejemplo.',
+      });
+    } finally {
+      setIsSeeding(false);
+    }
   };
   
   const openEditDialog = (employee: Employee) => {
@@ -99,13 +153,35 @@ export default function EmployeesPage() {
           <CardDescription>Busque y administre los empleados de la municipalidad.</CardDescription>
         </CardHeader>
         <CardContent>
-           <ReusableDataTable 
-            columns={columns} 
-            data={sortedEmployees}
-            isLoading={isLoading}
-            filterColumnId="nombres"
-            filterPlaceholder="Filtrar por nombre o DNI..."
-          />
+          {!isLoading && employees && employees.length === 0 && (
+            <div className="flex flex-col items-center justify-center gap-4 rounded-lg border-2 border-dashed border-muted-foreground/30 p-12 text-center">
+              <div className="rounded-full border border-dashed p-4">
+                <Users className="h-12 w-12 text-muted-foreground" />
+              </div>
+              <h3 className="font-headline text-xl font-semibold tracking-tight">
+                No hay empleados en la base de datos
+              </h3>
+              <p className="max-w-sm text-muted-foreground">
+                Parece que esta es la primera vez que ejecuta la aplicación con Firestore. Puede cargar un conjunto de datos de ejemplo para comenzar.
+              </p>
+              <Button onClick={handleSeedData} disabled={isSeeding}>
+                {isSeeding ? (
+                  <><UploadCloud className="mr-2 h-4 w-4 animate-spin" />Cargando...</>
+                ) : (
+                  <><UploadCloud className="mr-2 h-4 w-4" />Cargar Empleados de Ejemplo</>
+                )}
+              </Button>
+            </div>
+           )}
+           {(!employees || employees.length > 0) && (
+              <ReusableDataTable 
+                columns={columns} 
+                data={sortedEmployees}
+                isLoading={isLoading}
+                filterColumnId="nombres"
+                filterPlaceholder="Filtrar por nombre o DNI..."
+              />
+           )}
         </CardContent>
       </Card>
 

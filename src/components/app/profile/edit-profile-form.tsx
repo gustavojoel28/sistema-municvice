@@ -115,7 +115,7 @@ export function EditProfileForm({ setFormOpen, employee }: EditProfileFormProps)
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
         <div className="flex items-center gap-4">
           <Avatar className="h-24 w-24">
-            <AvatarImage src={avatarUrl} />
+            <AvatarImage src={avatarUrl || null} />
             <AvatarFallback className="text-3xl">
               {avatarUrl ? null : initials || <UserIcon size={40}/>}
             </AvatarFallback>

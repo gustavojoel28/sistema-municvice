@@ -82,7 +82,7 @@ export default function ProfilePage() {
     <div className="space-y-6">
         <div className="flex flex-col items-center gap-6 md:flex-row">
             <Avatar className="h-32 w-32 border-4 border-primary">
-                <AvatarImage src={avatarUrl} alt={`${nombres} ${apellidos}`} />
+                <AvatarImage src={avatarUrl || null} alt={`${nombres} ${apellidos}`} />
                 <AvatarFallback className="text-4xl">{userInitials}</AvatarFallback>
             </Avatar>
             <div className="flex-1 space-y-1 text-center md:text-left">

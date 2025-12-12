@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
@@ -39,7 +40,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const isLoading = isAuthLoading || (!!firebaseUser && isProfileLoading);
 
   const user: AppUser | null = firebaseUser && userProfile ? {
-    id: userProfile.uid,
+    uid: userProfile.uid,
     name: userProfile.displayName,
     email: userProfile.email,
     role: userProfile.role,

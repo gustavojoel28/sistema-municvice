@@ -1,5 +1,6 @@
+
 export type User = {
-  id: string; // Corresponds to Firebase Auth UID
+  uid: string; // Corresponds to Firebase Auth UID
   name: string;
   email: string;
   role: 'Admin' | 'Coordinador RRHH' | 'Jefe de Area' | 'Empleado';

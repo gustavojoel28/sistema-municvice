@@ -13,18 +13,21 @@ import { EmployeeForm } from '@/components/app/employees/employee-form';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 
 export default function EmployeesPage() {
-  const [employees, setEmployees] = React.useState<Employee[]>(initialEmployees);
+  const [employees, setEmployees] = React.useState<Employee[]>(() => 
+    [...initialEmployees].sort((a, b) => new Date(b.fechaIngreso).getTime() - new Date(a.fechaIngreso).getTime())
+  );
   const [isFormOpen, setIsFormOpen] = React.useState(false);
 
   const addEmployee = (newEmployee: Omit<Employee, 'id' | 'avatarUrl'>) => {
-    setEmployees(prev => [
-      ...prev,
-      { 
-        ...newEmployee, 
-        id: prev.length + 1, 
-        avatarUrl: `https://picsum.photos/seed/${prev.length + 1}/200/200` 
-      }
-    ]);
+    const newId = employees.reduce((maxId, emp) => Math.max(emp.id, maxId), 0) + 1;
+    const employeeToAdd: Employee = {
+      ...newEmployee,
+      id: newId,
+      avatarUrl: `https://picsum.photos/seed/${newId}/200/200`,
+    };
+    setEmployees(prev => 
+      [employeeToAdd, ...prev]
+    );
   };
   
   return (

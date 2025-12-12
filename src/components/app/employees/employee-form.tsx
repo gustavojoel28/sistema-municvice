@@ -28,12 +28,22 @@ import { toast } from '@/hooks/use-toast';
 import type { Employee } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
+const areasConfig = {
+  Administración: ['Coordinadora de RRHH', 'Asistente Administrativo', 'Jefe de Administración'],
+  TI: ['Jefe de TI', 'Analista de Sistemas', 'Programador Junior'],
+  Logística: ['Especialista en Logística', 'Asistente de Logística', 'Jefe de Almacén'],
+  'Obras Públicas': ['Jefe de Obras', 'Ingeniero Residente', 'Inspector de Obras'],
+  'Servicios Sociales': ['Trabajadora Social', 'Psicólogo', 'Asistente Social'],
+};
+
+const allCargos = Object.values(areasConfig).flat();
+
 const formSchema = z.object({
   dni: z.string().length(8, 'El DNI debe tener 8 dígitos.'),
   nombres: z.string().min(2, 'El nombre es requerido.'),
   apellidos: z.string().min(2, 'El apellido es requerido.'),
-  cargo: z.string().min(3, 'El cargo es requerido.'),
   area: z.enum(['Administración', 'TI', 'Logística', 'Obras Públicas', 'Servicios Sociales']),
+  cargo: z.string().refine(value => allCargos.includes(value), { message: "Cargo inválido." }),
   fechaIngreso: z.string().refine((val) => !isNaN(Date.parse(val)), 'Fecha inválida.'),
   salario: z.coerce.number().min(0, 'El salario no puede ser negativo.'),
   estado: z.enum(['Activo', 'Licencia', 'Inactivo']),
@@ -61,6 +71,7 @@ export function EmployeeForm({ onFormSubmit, setFormOpen, employee }: EmployeeFo
       dni: '',
       nombres: '',
       apellidos: '',
+      area: 'Administración',
       cargo: '',
       fechaIngreso: new Date().toISOString().split('T')[0],
       salario: 1025,
@@ -70,6 +81,13 @@ export function EmployeeForm({ onFormSubmit, setFormOpen, employee }: EmployeeFo
   });
 
   const avatarUrl = form.watch('avatarUrl');
+  const selectedArea = form.watch('area');
+
+  React.useEffect(() => {
+    if (!employee || (employee && selectedArea !== employee.area)) {
+      form.setValue('cargo', '');
+    }
+  }, [selectedArea, form, employee]);
 
   function onSubmit(values: EmployeeFormValues) {
     setIsSubmitting(true);
@@ -97,6 +115,7 @@ export function EmployeeForm({ onFormSubmit, setFormOpen, employee }: EmployeeFo
   };
   
   const initials = `${form.getValues('nombres')[0] || ''}${form.getValues('apellidos')[0] || ''}`;
+  const cargos = areasConfig[selectedArea] || [];
 
   return (
     <Form {...form}>
@@ -159,19 +178,6 @@ export function EmployeeForm({ onFormSubmit, setFormOpen, employee }: EmployeeFo
           />
           <FormField
             control={form.control}
-            name="cargo"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Cargo</FormLabel>
-                <FormControl>
-                  <Input placeholder="Cargo del empleado" {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
             name="area"
             render={({ field }) => (
               <FormItem>
@@ -183,11 +189,31 @@ export function EmployeeForm({ onFormSubmit, setFormOpen, employee }: EmployeeFo
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    <SelectItem value="Administración">Administración</SelectItem>
-                    <SelectItem value="TI">TI</SelectItem>
-                    <SelectItem value="Logística">Logística</SelectItem>
-                    <SelectItem value="Obras Públicas">Obras Públicas</SelectItem>
-                    <SelectItem value="Servicios Sociales">Servicios Sociales</SelectItem>
+                    {Object.keys(areasConfig).map(area => (
+                      <SelectItem key={area} value={area}>{area}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="cargo"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Cargo</FormLabel>
+                 <Select onValueChange={field.onChange} value={field.value} disabled={!selectedArea}>
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Seleccione un cargo" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {cargos.map(cargo => (
+                      <SelectItem key={cargo} value={cargo}>{cargo}</SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
                 <FormMessage />

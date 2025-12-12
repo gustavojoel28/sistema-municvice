@@ -52,51 +52,72 @@ export default function EmployeesPage() {
     try {
         const batch = writeBatch(firestore);
         
-        // Step 1: Create Auth users if they don't exist and create user profiles
+        // This will hold the final UIDs for each predefined user
+        const finalUserUIDs: { [dni: string]: string } = {};
+
+        // Step 1: Create Auth users if they don't exist and get their real UIDs
         for (const userInfo of Object.values(predefinedUsersForSeeding)) {
-          try {
-            // This will fail if user exists, which is fine.
-            await createUserWithEmailAndPassword(auth, userInfo.email, 'password');
-          } catch (error: any) {
-             if (error.code !== 'auth/email-already-in-use') {
-                console.error(`Failed to create auth user for ${userInfo.email}:`, error);
-                continue; // Skip this user if auth creation fails for other reasons
-             }
-          }
-          
-          const userDocRef = doc(firestore, 'users', userInfo.uid);
-          const userDocSnap = await getDoc(userDocRef);
-          
-          if (!userDocSnap.exists()) {
-             batch.set(userDocRef, {
-                uid: userInfo.uid,
-                email: userInfo.email,
-                displayName: userInfo.name,
-                role: userInfo.role,
-                avatarUrl: ''
-            });
-          }
+            let userCredential;
+            try {
+                // This will create the user if they don't exist
+                userCredential = await createUserWithEmailAndPassword(auth, userInfo.email, 'password');
+                finalUserUIDs[userInfo.dni] = userCredential.user.uid;
+
+                // Also create their /users profile doc
+                 const userDocRef = doc(firestore, 'users', userCredential.user.uid);
+                 batch.set(userDocRef, {
+                    uid: userCredential.user.uid,
+                    email: userInfo.email,
+                    displayName: userInfo.name,
+                    role: userInfo.role,
+                    avatarUrl: ''
+                });
+
+            } catch (error: any) {
+                if (error.code === 'auth/email-already-in-use') {
+                    // User already exists in Auth, we need to find their UID to link them.
+                    // This is complex client-side, so for this seeding, we'll rely on the predefined UIDs as a fallback.
+                    // A more robust solution would use a Firebase Function to get user by email.
+                    finalUserUIDs[userInfo.dni] = userInfo.uid; // Fallback to predefined UID
+                    
+                    // Check if user profile doc exists, if not, create it
+                    const userDocRef = doc(firestore, 'users', userInfo.uid);
+                    const userDocSnap = await getDoc(userDocRef);
+                     if (!userDocSnap.exists()) {
+                         batch.set(userDocRef, {
+                            uid: userInfo.uid,
+                            email: userInfo.email,
+                            displayName: userInfo.name,
+                            role: userInfo.role,
+                            avatarUrl: ''
+                        });
+                    }
+                } else {
+                    console.error(`Failed to create auth user for ${userInfo.email}:`, error);
+                    continue; // Skip this user if auth creation fails for other reasons
+                }
+            }
         }
         
-        // Step 2: Create employee documents
+        // Step 2: Create employee documents using the correct UIDs
         const employeesCollection = collection(firestore, 'employees');
         initialEmployees.forEach((employeeTemplate) => {
             let finalId: string;
             
-            const predefinedUser = Object.values(predefinedUsersForSeeding).find(
-              (user) => user.dni === employeeTemplate.dni
-            );
+            // Check if this employee corresponds to one of our predefined users
+            const predefinedUserUID = finalUserUIDs[employeeTemplate.dni];
             
-            if (predefinedUser) {
-              finalId = predefinedUser.uid;
+            if (predefinedUserUID) {
+              finalId = predefinedUserUID;
             } else {
+              // For other employees, just generate a random ID as before
               finalId = doc(employeesCollection).id;
             }
 
             const docRef = doc(employeesCollection, finalId);
             
             const finalData: Employee = {
-                id: finalId,
+                id: finalId, // Crucially, this ID now matches the Auth UID
                 dni: employeeTemplate.dni,
                 nombres: employeeTemplate.nombres,
                 apellidos: employeeTemplate.apellidos,

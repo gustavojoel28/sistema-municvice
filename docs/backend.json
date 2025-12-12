@@ -1,0 +1,368 @@
+{
+  "entities": {
+    "Employee": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Employee",
+      "type": "object",
+      "description": "Represents an employee within the MuniVice RRHH system.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Employee entity."
+        },
+        "dni": {
+          "type": "string",
+          "description": "Unique identification number for the employee."
+        },
+        "firstName": {
+          "type": "string",
+          "description": "First name of the employee."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "Last name of the employee."
+        },
+        "position": {
+          "type": "string",
+          "description": "Job title or position of the employee."
+        },
+        "area": {
+          "type": "string",
+          "description": "Department or area the employee belongs to."
+        },
+        "hireDate": {
+          "type": "string",
+          "description": "Date when the employee was hired.",
+          "format": "date-time"
+        },
+        "salary": {
+          "type": "number",
+          "description": "Salary of the employee."
+        },
+        "status": {
+          "type": "string",
+          "description": "Employment status of the employee (e.g., Active, Inactive, Leave)."
+        },
+        "digitalFileIds": {
+          "type": "array",
+          "description": "References to DigitalFiles. (Relationship: Employee 1:N DigitalFile)",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "dni",
+        "firstName",
+        "lastName",
+        "position",
+        "area",
+        "hireDate",
+        "salary",
+        "status"
+      ]
+    },
+    "Attendance": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Attendance",
+      "type": "object",
+      "description": "Represents an employee's attendance record.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Attendance entity."
+        },
+        "employeeId": {
+          "type": "string",
+          "description": "Reference to Employee. (Relationship: Employee 1:N Attendance)"
+        },
+        "date": {
+          "type": "string",
+          "description": "Date of the attendance record.",
+          "format": "date-time"
+        },
+        "checkIn": {
+          "type": "string",
+          "description": "Time the employee checked in.",
+          "format": "date-time"
+        },
+        "checkOut": {
+          "type": "string",
+          "description": "Time the employee checked out.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "Attendance status (e.g., Present, Late, Absent)."
+        }
+      },
+      "required": [
+        "id",
+        "employeeId",
+        "date",
+        "checkIn"
+      ]
+    },
+    "Payroll": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Payroll",
+      "type": "object",
+      "description": "Represents an employee's payroll information.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Payroll entity."
+        },
+        "employeeId": {
+          "type": "string",
+          "description": "Reference to Employee. (Relationship: Employee 1:N Payroll)"
+        },
+        "paymentDate": {
+          "type": "string",
+          "description": "Date when the payroll was processed.",
+          "format": "date-time"
+        },
+        "baseSalary": {
+          "type": "number",
+          "description": "Base salary of the employee."
+        },
+        "bonus": {
+          "type": "number",
+          "description": "Bonus amount for the employee."
+        },
+        "deductions": {
+          "type": "number",
+          "description": "Deductions from the employee's salary."
+        },
+        "netSalary": {
+          "type": "number",
+          "description": "Net salary of the employee (calculated)."
+        }
+      },
+      "required": [
+        "id",
+        "employeeId",
+        "paymentDate",
+        "baseSalary",
+        "netSalary"
+      ]
+    },
+    "LeaveRequest": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "LeaveRequest",
+      "type": "object",
+      "description": "Represents an employee's request for leave.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the LeaveRequest entity."
+        },
+        "employeeId": {
+          "type": "string",
+          "description": "Reference to Employee. (Relationship: Employee 1:N LeaveRequest)"
+        },
+        "type": {
+          "type": "string",
+          "description": "Type of leave request (e.g., Vacation, Sick Leave)."
+        },
+        "startDate": {
+          "type": "string",
+          "description": "Start date of the leave.",
+          "format": "date-time"
+        },
+        "endDate": {
+          "type": "string",
+          "description": "End date of the leave.",
+          "format": "date-time"
+        },
+        "reason": {
+          "type": "string",
+          "description": "Reason for the leave request."
+        },
+        "status": {
+          "type": "string",
+          "description": "Status of the leave request (e.g., Pending, Approved, Rejected)."
+        }
+      },
+      "required": [
+        "id",
+        "employeeId",
+        "type",
+        "startDate",
+        "endDate",
+        "reason",
+        "status"
+      ]
+    },
+    "DigitalFile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "DigitalFile",
+      "type": "object",
+      "description": "Represents a digital file associated with an employee (e.g., contract, resolution).",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the DigitalFile entity."
+        },
+        "employeeId": {
+          "type": "string",
+          "description": "Reference to Employee. (Relationship: Employee 1:N DigitalFile)"
+        },
+        "fileName": {
+          "type": "string",
+          "description": "Name of the file."
+        },
+        "fileType": {
+          "type": "string",
+          "description": "Type of the file (e.g., PDF)."
+        },
+        "fileSize": {
+          "type": "number",
+          "description": "Size of the file in bytes."
+        },
+        "uploadDate": {
+          "type": "string",
+          "description": "Date when the file was uploaded.",
+          "format": "date-time"
+        },
+        "fileUrl": {
+          "type": "string",
+          "description": "URL of the file."
+        }
+      },
+      "required": [
+        "id",
+        "employeeId",
+        "fileName",
+        "fileType",
+        "fileSize",
+        "uploadDate",
+        "fileUrl"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/employees/{employeeId}",
+        "definition": {
+          "entityName": "Employee",
+          "schema": {
+            "$ref": "#/backend/entities/Employee"
+          },
+          "description": "Stores employee profile information.  The {employeeId} is the Firebase Auth UID. This serves as the ownerId for the data nested below. ",
+          "params": [
+            {
+              "name": "employeeId",
+              "description": "The unique identifier of the employee, corresponding to the Firebase Auth UID."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/employees/{employeeId}/attendances/{attendanceId}",
+        "definition": {
+          "entityName": "Attendance",
+          "schema": {
+            "$ref": "#/backend/entities/Attendance"
+          },
+          "description": "Stores attendance records for each employee. This path enforces ownership via the employeeId parameter.",
+          "params": [
+            {
+              "name": "employeeId",
+              "description": "The unique identifier of the employee."
+            },
+            {
+              "name": "attendanceId",
+              "description": "The unique identifier for the attendance record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/employees/{employeeId}/payrolls/{payrollId}",
+        "definition": {
+          "entityName": "Payroll",
+          "schema": {
+            "$ref": "#/backend/entities/Payroll"
+          },
+          "description": "Stores payroll information for each employee. This path enforces ownership via the employeeId parameter.",
+          "params": [
+            {
+              "name": "employeeId",
+              "description": "The unique identifier of the employee."
+            },
+            {
+              "name": "payrollId",
+              "description": "The unique identifier for the payroll record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/employees/{employeeId}/leave_requests/{leaveRequestId}",
+        "definition": {
+          "entityName": "LeaveRequest",
+          "schema": {
+            "$ref": "#/backend/entities/LeaveRequest"
+          },
+          "description": "Stores leave requests submitted by employees.  This path enforces ownership via the employeeId parameter.",
+          "params": [
+            {
+              "name": "employeeId",
+              "description": "The unique identifier of the employee."
+            },
+            {
+              "name": "leaveRequestId",
+              "description": "The unique identifier for the leave request."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/employees/{employeeId}/digital_files/{digitalFileId}",
+        "definition": {
+          "entityName": "DigitalFile",
+          "schema": {
+            "$ref": "#/backend/entities/DigitalFile"
+          },
+          "description": "Stores digital files associated with each employee (e.g., contracts, resolutions).  This path enforces ownership via the employeeId parameter.",
+          "params": [
+            {
+              "name": "employeeId",
+              "description": "The unique identifier of the employee."
+            },
+            {
+              "name": "digitalFileId",
+              "description": "The unique identifier for the digital file."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/roles_admin/{uid}",
+        "definition": {
+          "entityName": "adminRole",
+          "schema": {
+            "$ref": "#/backend/entities/Employee"
+          },
+          "description": "Indicates an admin user. Existence of this document grants admin privileges.",
+          "params": [
+            {
+              "name": "uid",
+              "description": "The Firebase Auth UID of the admin user."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore data structure is designed to support the MuniVice RRHH system, focusing on security, scalability, and ease of maintenance. It follows the core design principles of Authorization Independence, Clarity of Intent, DBAC (Database-Based Access Control), and QAPs (Rules are not Filters).  \n\n**Authorization Independence:**  The design avoids hierarchical authorization dependencies by denormalizing authorization data. For instance, if access to Attendance, Payroll, LeaveRequest, or DigitalFile documents depends on employee attributes or roles, these attributes would be copied into each of these documents. However, given the path-based ownership structure, this is not strictly required as ownership is implicit in the path. The structure also allows atomic operations since rules do not rely on `get()` calls to parent documents.\n\n**Structural Segregation (Homogeneous Security Posture):**  Each collection is designed to hold documents with similar security requirements.  Employee data is separated from attendance records, payroll information, and leave requests, which minimizes the risk of mixing data with different access needs. This ensures that each collection has a clear and consistent security posture, simplifying security rule definitions.\n\n**Access Modeling:**\n*   **Path-Based Ownership:** The primary access control mechanism is path-based ownership. Employee-specific data (Attendance, Payroll, LeaveRequest, DigitalFile) are stored under the `/employees/{employeeId}` path. This inherently grants the employee (identified by `employeeId`) ownership and control over their respective data.\n\n*   **Global Roles (DBAC):**  The system uses the principle of *Existence over Content* for global roles.  Dedicated collections such as `/roles_admin/{uid}` can be used to grant administrative privileges. Security rules can simply check for the existence of a document in this collection to authorize administrative actions.\n\n**QAPs (Rules are not Filters):** The segregation of data into separate collections based on entity type ensures that list operations can be securely performed without filtering based on document content. For example, listing all attendance records under `/employees/{employeeId}/attendances` is secure because the security rules ensure that only the employee or an admin can access these records. Similarly, listing all employees in `/employees` requires admin privileges, which is enforced at the collection level.\n\nThe design anticipates future needs by utilizing explicit state modeling (the `status` field in several entities) and predictable schemas (consistent naming conventions and avoiding dynamic keys). This leads to a more maintainable and scalable system."
+  }
+}

@@ -3,13 +3,14 @@
 import * as React from 'react';
 import { subMonths, format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { AlertCircle, User, Calendar } from 'lucide-react';
+import { AlertCircle, Calendar } from 'lucide-react';
 import { useStore } from '@/store/app-store';
 import type { Alert as AlertType, Employee } from '@/lib/types';
 import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
@@ -23,10 +24,14 @@ import {
 } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+
+const ALERTS_PER_PAGE = 6;
 
 export function DashboardAlerts() {
   const { employees, attendances, leaveRequests } = useStore();
   const [alerts, setAlerts] = React.useState<AlertType[]>([]);
+  const [currentPage, setCurrentPage] = React.useState(0);
 
   React.useEffect(() => {
     const generateAlerts = () => {
@@ -87,6 +92,24 @@ export function DashboardAlerts() {
   const getEmployee = (id: number): Employee | undefined => {
     return employees.find(e => e.id === id);
   }
+  
+  const totalPages = Math.ceil(alerts.length / ALERTS_PER_PAGE);
+  const startIndex = currentPage * ALERTS_PER_PAGE;
+  const endIndex = startIndex + ALERTS_PER_PAGE;
+  const paginatedAlerts = alerts.slice(startIndex, endIndex);
+
+  const handleNextPage = () => {
+    if (currentPage < totalPages - 1) {
+      setCurrentPage(currentPage + 1);
+    }
+  };
+
+  const handlePrevPage = () => {
+    if (currentPage > 0) {
+      setCurrentPage(currentPage - 1);
+    }
+  };
+
 
   if (alerts.length === 0) {
     return null;
@@ -113,7 +136,7 @@ export function DashboardAlerts() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {alerts.map(alert => {
+            {paginatedAlerts.map(alert => {
               const employee = getEmployee(alert.employeeId);
               if (!employee) return null;
               
@@ -150,6 +173,26 @@ export function DashboardAlerts() {
           </TableBody>
         </Table>
       </CardContent>
+      {totalPages > 1 && (
+        <CardFooter className="flex justify-end space-x-2 pt-4">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handlePrevPage}
+            disabled={currentPage === 0}
+          >
+            Anterior
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleNextPage}
+            disabled={currentPage >= totalPages - 1}
+          >
+            Siguiente
+          </Button>
+        </CardFooter>
+      )}
     </Card>
   );
 }

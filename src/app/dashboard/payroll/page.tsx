@@ -26,7 +26,7 @@ export default function PayrollPage() {
 
     try {
       // Create a deviation for demonstration
-      const currentPayrollAmount = payroll.neto + Math.random() * 1000;
+      const currentPayrollAmount = payroll.neto + 500;
       
       const result = await payrollAnomalyDetection({
         employeeId: employee.dni,

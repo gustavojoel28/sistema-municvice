@@ -22,31 +22,6 @@ const predefinedUsers: { [email: string]: { uid: string, role: 'Admin' | 'Coordi
   'empleado@munivice.gob.pe': { uid: 'empleado_user_id_001', role: 'Empleado', name: 'Empleado de Prueba' },
 };
 
-// Helper function to create a user with a specific UID
-async function createUserWithUID(auth: any, firestore: any, email: string, password: string, userRecord: { uid: string, role: string, name: string }) {
-    // This is a client-side approximation. True UID setting is a backend task.
-    // For this app, we create the user, then immediately write their profile with the *intended* fixed UID.
-    // The auth UID will be random, but our app logic will use the Firestore doc ID.
-    // This requires a security rule adjustment to allow users to create a profile with a specific ID if they are that user.
-    // A better way is a Cloud Function, but this is a client-side workaround.
-
-    const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-    const newUser = userCredential.user;
-
-    // We use the PREDEFINED UID for the document ID in Firestore.
-    await setDoc(doc(firestore, "users", userRecord.uid), {
-        uid: userRecord.uid, // Store the fixed UID
-        email: newUser.email,
-        displayName: userRecord.name,
-        role: userRecord.role,
-        avatarUrl: ''
-    });
-    
-    // The actual Auth UID from Firebase will be different, which is a limitation.
-    // Our app uses the Firestore document as the source of truth for user profile.
-    // The `useAuthContext` hook bridges this by fetching the profile using the auth UID and then using the profile data.
-}
-
 export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [isSignUp, setIsSignUp] = useState(false);
@@ -117,7 +92,7 @@ export default function LoginPage() {
             
             // Create the user profile doc using the auth user's UID
             await setDoc(doc(firestore, "users", newUser.uid), {
-              uid: predefinedUser.uid, // <-- Store our *intended* fixed UID
+              uid: newUser.uid, // <-- Use the actual auth UID
               email: newUser.email,
               displayName: predefinedUser.name,
               role: predefinedUser.role,

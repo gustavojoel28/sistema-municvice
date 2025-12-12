@@ -65,7 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user: appUser, firebaseUser, isLoading }}>
+    <AuthContext.Provider value={{ user: appUser, firebaseUser, isLoading: false }}>
       {children}
     </AuthContext.Provider>
   );

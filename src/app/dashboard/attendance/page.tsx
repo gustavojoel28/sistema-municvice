@@ -1,18 +1,16 @@
 'use client';
 
 import * as React from 'react';
-import { Calendar as CalendarIcon, Download } from 'lucide-react';
+import { Download } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 
 import { Button } from '@/components/ui/button';
-import { Calendar } from '@/components/ui/calendar';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ReusableDataTable } from '@/components/app/reusable-data-table';
 import { columns } from '@/components/app/attendance/columns';
 import { attendances } from '@/lib/data';
-import { cn } from '@/lib/utils';
+import { Input } from '@/components/ui/input';
 
 export default function AttendancePage() {
   const [date, setDate] = React.useState<Date | undefined>(new Date());
@@ -22,6 +20,19 @@ export default function AttendancePage() {
     setIsClient(true);
   }, []);
 
+  const handleDateChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const dateValue = event.target.valueAsDate;
+    if (dateValue) {
+      // Correct for timezone offset
+      const timezoneOffset = dateValue.getTimezoneOffset() * 60000;
+      const adjustedDate = new Date(dateValue.getTime() + timezoneOffset);
+      setDate(adjustedDate);
+    } else {
+      setDate(undefined);
+    }
+  };
+  
+  const formattedDateForInput = date ? format(date, 'yyyy-MM-dd') : '';
 
   return (
     <div className="space-y-6">
@@ -32,20 +43,12 @@ export default function AttendancePage() {
         </div>
         {isClient && (
           <div className="flex items-center gap-2">
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  variant={'outline'}
-                  className={cn('w-[280px] justify-start text-left font-normal', !date && 'text-muted-foreground')}
-                >
-                  <CalendarIcon className="mr-2 h-4 w-4" />
-                  {date ? format(date, "PPP", { locale: es }) : <span>Seleccione una fecha</span>}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0">
-                <Calendar mode="single" selected={date} onSelect={setDate} initialFocus />
-              </PopoverContent>
-            </Popover>
+            <Input
+              type="date"
+              value={formattedDateForInput}
+              onChange={handleDateChange}
+              className="w-[280px]"
+            />
             <Button variant="outline">
               <Download className="mr-2 h-4 w-4" />
               Exportar

@@ -11,17 +11,69 @@ export const employees: Employee[] = [
   { id: 8, dni: '78901234', nombres: 'Laura', apellidos: 'Castillo Ruiz', cargo: 'Trabajadora Social', area: 'Servicios Sociales', fechaIngreso: '2022-05-30T00:00:00.000Z', salario: 3200, estado: 'Licencia', avatarUrl: '' },
 ];
 
-const today = new Date();
-const yesterday = new Date();
-yesterday.setDate(today.getDate() - 1);
-const twoDaysAgo = new Date();
-twoDaysAgo.setDate(today.getDate() - 2);
-
 const formatDate = (date: Date) => date.toISOString().split('T')[0];
+
+const generateAttendancesForCurrentMonth = (): Attendance[] => {
+    const attendances: Attendance[] = [];
+    let id = 100;
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = now.getMonth();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+    // Specific alerts data
+    // Employee 1 (Juan Pérez) will have multiple late entries
+    // Employee 2 (Maria Lopez) will have an unexcused absence
+    
+    // Add 3 late entries for Juan Pérez
+    attendances.push({ id: id++, employeeId: 1, date: formatDate(new Date(year, month, 2)), checkIn: '08:10', checkOut: '17:00', status: 'Tarde' });
+    attendances.push({ id: id++, employeeId: 1, date: formatDate(new Date(year, month, 5)), checkIn: '08:25', checkOut: '17:05', status: 'Tarde' });
+    attendances.push({ id: id++, employeeId: 1, date: formatDate(new Date(year, month, 9)), checkIn: '08:15', checkOut: '17:02', status: 'Tarde' });
+
+    // Add unexcused absence for Maria Lopez
+    attendances.push({ id: id++, employeeId: 2, date: formatDate(new Date(year, month, 3)), checkIn: null, checkOut: null, status: 'Falta' });
+    
+    // Fill some other random data for active employees
+    for (let day = 1; day <= daysInMonth; day++) {
+        const date = new Date(year, month, day);
+        if (date.getDay() === 0 || date.getDay() === 6 || date > now) { // Skip weekends and future dates
+            continue;
+        }
+        const formattedDate = formatDate(date);
+        for (const employee of employees) {
+            // Skip if employee is not active or already has a record for this day
+            if(employee.estado !== 'Activo' || attendances.some(a => a.employeeId === employee.id && a.date === formattedDate)) continue;
+            
+            const rand = Math.random();
+            let status: 'Puntual' | 'Tarde' | 'Falta';
+            let checkIn: string | null = null;
+            let checkOut: string | null = null;
+
+            if (rand < 0.9) { // 90% punctual
+                status = 'Puntual';
+                checkIn = `07:${Math.floor(Math.random() * 30) + 30}`; // 07:30 - 07:59
+                checkOut = `17:${Math.floor(Math.random() * 60).toString().padStart(2, '0')}`;
+            } else { // 10% absent
+                status = 'Falta';
+            }
+            
+            attendances.push({
+                id: id++,
+                employeeId: employee.id,
+                date: formattedDate,
+                checkIn,
+                checkOut,
+                status
+            });
+        }
+    }
+    return attendances;
+}
+
 
 const generateNovember2025Attendances = (): Attendance[] => {
   const attendances: Attendance[] = [];
-  let id = 19; // Start from a higher ID
+  let id = 200; // Start from a higher ID to avoid conflict
   const year = 2025;
   const month = 10; // November (0-indexed)
 
@@ -74,30 +126,7 @@ const generateNovember2025Attendances = (): Attendance[] => {
 
 
 export const attendances: Attendance[] = [
-  // Today's Attendances
-  { id: 1, employeeId: 1, date: formatDate(today), checkIn: '07:55', checkOut: '17:05', status: 'Puntual' },
-  { id: 2, employeeId: 2, date: formatDate(today), checkIn: '08:15', checkOut: '17:01', status: 'Tarde' },
-  { id: 3, employeeId: 3, date: formatDate(today), checkIn: '07:58', checkOut: '17:02', status: 'Puntual' },
-  { id: 4, employeeId: 4, date: formatDate(today), checkIn: null, checkOut: null, status: 'Falta' },
-  { id: 5, employeeId: 5, date: formatDate(today), checkIn: '08:00', checkOut: '17:00', status: 'Puntual' },
-  { id: 6, employeeId: 6, date: formatDate(today), checkIn: '08:25', checkOut: '17:15', status: 'Tarde' },
-
-  // Yesterday's Attendances
-  { id: 7, employeeId: 1, date: formatDate(yesterday), checkIn: '07:50', checkOut: '17:00', status: 'Puntual' },
-  { id: 8, employeeId: 2, date: formatDate(yesterday), checkIn: '08:05', checkOut: '17:10', status: 'Tarde' },
-  { id: 9, employeeId: 3, date: formatDate(yesterday), checkIn: null, checkOut: null, status: 'Falta' },
-  { id: 10, employeeId: 4, date: formatDate(yesterday), checkIn: '07:59', checkOut: '17:03', status: 'Puntual' },
-  { id: 11, employeeId: 5, date: formatDate(yesterday), checkIn: '07:55', checkOut: '16:55', status: 'Puntual' },
-  { id: 12, employeeId: 6, date: formatDate(yesterday), checkIn: '08:00', checkOut: '17:00', status: 'Puntual' },
-  
-  // Two Days Ago's Attendances
-  { id: 13, employeeId: 1, date: formatDate(twoDaysAgo), checkIn: '08:10', checkOut: '17:00', status: 'Tarde' },
-  { id: 14, employeeId: 2, date: formatDate(twoDaysAgo), checkIn: '07:58', checkOut: '17:02', status: 'Puntual' },
-  { id: 15, employeeId: 3, date: formatDate(twoDaysAgo), checkIn: '07:55', checkOut: '17:05', status: 'Puntual' },
-  { id: 16, employeeId: 4, date: formatDate(twoDaysAgo), checkIn: '08:01', checkOut: '17:01', status: 'Tarde' },
-  { id: 17, employeeId: 5, date: formatDate(twoDaysAgo), checkIn: '07:59', checkOut: '16:59', status: 'Puntual' },
-  { id: 18, employeeId: 6, date: formatDate(twoDaysAgo), checkIn: null, checkOut: null, status: 'Falta' },
-
+  ...generateAttendancesForCurrentMonth(),
   ...generateNovember2025Attendances(),
 ];
 

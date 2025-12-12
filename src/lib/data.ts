@@ -2,7 +2,7 @@ import type { Employee, Attendance, Payroll, LeaveRequest, UserProfile } from '.
 
 // These UIDs must be kept in sync with the Auth emulator users if you pre-create them.
 // Otherwise, the seeding process will create the user docs.
-export const predefinedUsersForSeeding: { [email: string]: UserProfile & { dni: string } } = {
+export const predefinedUsersForSeeding: { [email: string]: UserProfile & { dni: string; name: string } } = {
   'admin@munivice.gob.pe': { uid: 'admin_user_id_001', role: 'Admin', name: 'Administrador', email: 'admin@munivice.gob.pe', displayName: 'Administrador', avatarUrl: '', dni: '00000000'},
   'rrhh@munivice.gob.pe': { uid: 'rrhh_user_id_001', role: 'Coordinador RRHH', name: 'Coordinador RRHH', email: 'rrhh@munivice.gob.pe', displayName: 'Coordinador RRHH', avatarUrl: '', dni: '72345678'},
   'jefe.ti@munivice.gob.pe': { uid: 'jefeti_user_id_001', role: 'Jefe de Area', name: 'Jefe de TI', email: 'jefe.ti@munivice.gob.pe', displayName: 'Jefe de TI', avatarUrl: '', dni: '71234567'},

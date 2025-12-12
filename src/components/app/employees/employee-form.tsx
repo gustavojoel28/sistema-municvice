@@ -4,9 +4,7 @@ import * as React from 'react'
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { format } from 'date-fns';
-import { es } from 'date-fns/locale';
-import { CalendarIcon, Loader2, Upload, User as UserIcon } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -26,12 +24,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar } from '@/components/ui/calendar';
+
 import { toast } from '@/hooks/use-toast';
 import type { Employee } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { cn } from '@/lib/utils';
+import { User as UserIcon } from 'lucide-react';
 
 const areasConfig = {
   Administración: ['Coordinadora de RRHH', 'Asistente Administrativo', 'Jefe de Administración'],
@@ -49,7 +46,9 @@ const formSchema = z.object({
   apellidos: z.string().min(2, 'El apellido es requerido.'),
   area: z.enum(['Administración', 'TI', 'Logística', 'Obras Públicas', 'Servicios Sociales']),
   cargo: z.string().refine(value => allCargos.includes(value), { message: "Cargo inválido." }),
-  fechaIngreso: z.date({ required_error: 'La fecha de ingreso es requerida.' }),
+  fechaIngreso: z.string().refine((val) => !isNaN(Date.parse(val)), {
+    message: "La fecha de ingreso es requerida.",
+  }),
   salario: z.coerce.number().min(0, 'El salario no puede ser negativo.'),
   estado: z.enum(['Activo', 'Licencia', 'Inactivo']),
   avatarUrl: z.string().url().optional().or(z.literal('')),
@@ -65,20 +64,19 @@ type EmployeeFormProps = {
 
 export function EmployeeForm({ onFormSubmit, setFormOpen, employee }: EmployeeFormProps) {
   const [isSubmitting, setIsSubmitting] = React.useState(false);
-  const [fileName, setFileName] = React.useState('');
 
   const form = useForm<EmployeeFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: employee ? {
       ...employee,
-      fechaIngreso: new Date(employee.fechaIngreso),
+      fechaIngreso: employee.fechaIngreso.split('T')[0], // Format for input type="date"
     } : {
       dni: '',
       nombres: '',
       apellidos: '',
       area: 'Administración',
       cargo: '',
-      fechaIngreso: new Date(),
+      fechaIngreso: new Date().toISOString().split('T')[0],
       salario: 1025,
       estado: 'Activo',
       avatarUrl: '',
@@ -97,9 +95,9 @@ export function EmployeeForm({ onFormSubmit, setFormOpen, employee }: EmployeeFo
   function onSubmit(values: EmployeeFormValues) {
     setIsSubmitting(true);
     setTimeout(() => {
-      const dataToSubmit = employee 
-        ? { ...values, id: employee.id, fechaIngreso: values.fechaIngreso.toISOString() } 
-        : { ...values, fechaIngreso: values.fechaIngreso.toISOString() };
+      const dataToSubmit = employee
+        ? { ...values, id: employee.id, fechaIngreso: new Date(values.fechaIngreso).toISOString() }
+        : { ...values, fechaIngreso: new Date(values.fechaIngreso).toISOString() };
       onFormSubmit(dataToSubmit as any);
       setIsSubmitting(false);
       setFormOpen(false);
@@ -120,7 +118,7 @@ export function EmployeeForm({ onFormSubmit, setFormOpen, employee }: EmployeeFo
       reader.readAsDataURL(file);
     }
   };
-  
+
   const initials = `${form.getValues('nombres')[0] || ''}${form.getValues('apellidos')[0] || ''}`;
   const cargos = areasConfig[selectedArea] || [];
 
@@ -244,28 +242,11 @@ export function EmployeeForm({ onFormSubmit, setFormOpen, employee }: EmployeeFo
             control={form.control}
             name="fechaIngreso"
             render={({ field }) => (
-              <FormItem className="flex flex-col">
+              <FormItem>
                 <FormLabel>Fecha de Ingreso</FormLabel>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <FormControl>
-                      <Button variant="outline" className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
-                        {field.value ? format(field.value, "PPP", { locale: es }) : <span>Seleccione una fecha</span>}
-                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                      </Button>
-                    </FormControl>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar
-                      locale={es}
-                      mode="single"
-                      selected={field.value}
-                      onSelect={field.onChange}
-                      disabled={(date) => date > new Date() || date < new Date("1900-01-01")}
-                      initialFocus
-                    />
-                  </PopoverContent>
-                </Popover>
+                <FormControl>
+                  <Input type="date" {...field} />
+                </FormControl>
                 <FormMessage />
               </FormItem>
             )}
@@ -296,10 +277,9 @@ export function EmployeeForm({ onFormSubmit, setFormOpen, employee }: EmployeeFo
               <FormLabel>Legajo Digital</FormLabel>
               <div className="mt-2">
                   <label htmlFor="file-upload" className="flex w-full cursor-pointer items-center gap-2 rounded-md border-2 border-dashed border-input px-3 py-2 text-sm text-muted-foreground ring-offset-background focus-within:outline-none focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 hover:border-primary/50">
-                      <Upload className="h-4 w-4"/>
-                      <span>{fileName || 'Subir contrato, resoluciones, etc. (PDF)'}</span>
+                      <span>{'Subir contrato, resoluciones, etc. (PDF)'}</span>
                   </label>
-                  <Input id="file-upload" type="file" className="sr-only" onChange={(e) => setFileName(e.target.files?.[0]?.name || '')} accept=".pdf"/>
+                  <Input id="file-upload" type="file" className="sr-only" accept=".pdf"/>
               </div>
               <FormDescription className="mt-1">
                   Puede subir los documentos del empleado en formato PDF.
@@ -317,3 +297,5 @@ export function EmployeeForm({ onFormSubmit, setFormOpen, employee }: EmployeeFo
     </Form>
   );
 }
+
+    

@@ -3,8 +3,8 @@
 
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { User as FirebaseUser } from 'firebase/auth';
-import { doc } from 'firebase/firestore';
-import { useAuth, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
+import { doc, getDoc } from 'firebase/firestore';
+import { useAuth, useFirestore } from '@/firebase';
 import type { UserProfile, User as AppUser } from '@/lib/types';
 import { Loader2 } from 'lucide-react';
 
@@ -20,27 +20,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const auth = useAuth();
   const firestore = useFirestore();
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
-  const [isAuthLoading, setIsAuthLoading] = useState(true);
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const unsubscribe = auth.onAuthStateChanged(user => {
+    const unsubscribe = auth.onAuthStateChanged(async (user) => {
+      setIsLoading(true);
       setFirebaseUser(user);
-      setIsAuthLoading(false);
+      if (user) {
+        // User is signed in, now fetch their custom profile from /users/{auth_uid}
+        const userProfileRef = doc(firestore, 'users', user.uid);
+        const userProfileSnap = await getDoc(userProfileRef);
+        if (userProfileSnap.exists()) {
+          setUserProfile(userProfileSnap.data() as UserProfile);
+        } else {
+          // This can happen if the user record exists in Auth but not in Firestore users collection yet.
+          console.warn("User profile not found in Firestore for UID:", user.uid);
+          setUserProfile(null);
+        }
+      } else {
+        // User is signed out
+        setUserProfile(null);
+      }
+      setIsLoading(false);
     });
     return () => unsubscribe();
-  }, [auth]);
+  }, [auth, firestore]);
 
-  const userProfileRef = useMemoFirebase(
-    () => (firebaseUser ? doc(firestore, 'users', firebaseUser.uid) : null),
-    [firestore, firebaseUser]
-  );
-  
-  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileRef);
-
-  const isLoading = isAuthLoading || (!!firebaseUser && isProfileLoading);
-
-  const user: AppUser | null = firebaseUser && userProfile ? {
-    uid: userProfile.uid,
+  // Our application's user object, constructed from the Firestore profile
+  const appUser: AppUser | null = userProfile ? {
+    uid: userProfile.uid, // We use the UID from the Firestore document
     name: userProfile.displayName,
     email: userProfile.email,
     role: userProfile.role,
@@ -56,7 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, firebaseUser, isLoading }}>
+    <AuthContext.Provider value={{ user: appUser, firebaseUser, isLoading }}>
       {children}
     </AuthContext.Provider>
   );

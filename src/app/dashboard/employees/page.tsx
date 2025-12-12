@@ -50,31 +50,32 @@ export default function EmployeesPage() {
       const batch = writeBatch(firestore);
       const employeesCollection = collection(firestore, 'employees');
   
-      const userMappings: { [key: string]: string } = {
-        'admin@munivice.gob.pe': 'aD1m2I3n4S5t6R7a8T9o0r',
-        'rrhh@munivice.gob.pe': 'uF9O1E3j4bH2gS7k8L9P0Q',
-        'jefe.ti@munivice.gob.pe': 'f6sXLJwqYVZ7NjCuJvyCXGX5qAl1',
-        'empleado@munivice.gob.pe': 'eM7pL8o9Y0a1b2c3D4e5',
+      // Define fixed, predictable UIDs for our special users
+      const userMappings: { [email: string]: string } = {
+        'admin@munivice.gob.pe': 'admin_user_id_001',
+        'rrhh@munivice.gob.pe': 'rrhh_user_id_001',
+        'jefe.ti@munivice.gob.pe': 'jefeti_user_id_001',
+        'empleado@munivice.gob.pe': 'empleado_user_id_001',
       };
       
-      const predefinedUserIds = Object.values(userMappings);
-
       initialEmployees.forEach((employeeTemplate) => {
         let docRef;
-        // Check if the template ID matches one of the predefined users' special IDs
-        if (employeeTemplate.id === 1) { // Juan Pérez -> jefe.ti
-          docRef = doc(employeesCollection, userMappings['jefe.ti@munivice.gob.pe']);
-        } else if (employeeTemplate.id === 2) { // Maria Lopez -> rrhh
-          docRef = doc(employeesCollection, userMappings['rrhh@munivice.gob.pe']);
-        } else if (employeeTemplate.id === 'admin') { // Special case for an admin user not in the list
-          docRef = doc(employeesCollection, userMappings['admin@munivice.gob.pe']);
-        }
-        else {
-          docRef = doc(employeesCollection); // Create a new doc with a random ID
+        let finalId: string;
+        
+        // Match template to a predefined user to assign a fixed ID
+        if (employeeTemplate.dni === '71234567') { // Juan Pérez -> jefe.ti
+          finalId = userMappings['jefe.ti@munivice.gob.pe'];
+        } else if (employeeTemplate.dni === '72345678') { // Maria Lopez -> rrhh
+          finalId = userMappings['rrhh@munivice.gob.pe'];
+        } else {
+           // For other employees, generate a new random ID
+          finalId = doc(employeesCollection).id;
         }
         
+        docRef = doc(employeesCollection, finalId);
+        
         const finalData: Employee = {
-            id: docRef.id, // Use the reference's ID
+            id: finalId, // Ensure the ID inside the document matches the doc ID
             dni: employeeTemplate.dni,
             nombres: employeeTemplate.nombres,
             apellidos: employeeTemplate.apellidos,

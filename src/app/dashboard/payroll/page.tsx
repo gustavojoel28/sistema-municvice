@@ -11,6 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { ReusableDataTable } from '@/components/app/reusable-data-table';
 import { getPayrollColumns } from '@/components/app/payroll/columns';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { toast } from '@/hooks/use-toast';
 
 export default function PayrollPage() {
   const [payrolls] = React.useState(initialPayrolls);
@@ -42,6 +43,47 @@ export default function PayrollPage() {
     }
   };
 
+  const handleExport = () => {
+    if (payrolls.length === 0) {
+      toast({
+        variant: "destructive",
+        title: "No hay datos para exportar",
+        description: "No hay registros de planillas para exportar.",
+      });
+      return;
+    }
+
+    const headers = ["Empleado", "DNI", "Periodo", "Sueldo Base", "Bonificaciones", "Descuentos", "Neto a Pagar", "Estado"];
+    const csvContent = [
+      headers.join(','),
+      ...payrolls.map(item => {
+        const employee = employees.find(e => e.id === item.employeeId);
+        return [
+          `"${employee?.nombres} ${employee?.apellidos}"`,
+          employee?.dni,
+          item.periodo,
+          item.sueldoBase,
+          item.bonificaciones,
+          item.descuentos,
+          item.neto,
+          item.estado,
+        ].join(',');
+      })
+    ].join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    if (link.href) {
+      URL.revokeObjectURL(link.href);
+    }
+    const url = URL.createObjectURL(blob);
+    link.href = url;
+    link.setAttribute('download', `planilla_general_julio_2024.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   const payrollColumns = getPayrollColumns(handleAnalyze, isAnalyzing);
 
   return (
@@ -51,7 +93,7 @@ export default function PayrollPage() {
           <h1 className="font-headline text-3xl font-bold tracking-tight">Gestión de Planilla</h1>
           <p className="text-muted-foreground">Calcule, verifique y exporte las planillas de pago.</p>
         </div>
-        <Button variant="outline">
+        <Button variant="outline" onClick={handleExport}>
           <Download className="mr-2 h-4 w-4" />
           Exportar Planilla General
         </Button>

@@ -88,42 +88,56 @@ export default function PayrollPage() {
   const handleExport = () => {
     if (filteredPayrolls.length === 0) {
       toast({
-        variant: "destructive",
-        title: "No hay datos para exportar",
-        description: "No hay registros de planillas para el mes seleccionado.",
+        variant: 'destructive',
+        title: 'No hay datos para exportar',
+        description: 'No hay registros de planillas para el mes seleccionado.',
       });
       return;
     }
 
-    const headers = ["Empleado", "DNI", "Periodo", "Sueldo Base", "Bonificaciones", "Descuentos", "Neto a Pagar", "Estado"];
-    const csvContent = [
-      headers.join(','),
-      ...filteredPayrolls.map(item => {
-        const employee = employees.find(e => e.id === item.employeeId);
-        return [
-          `"${employee?.nombres} ${employee?.apellidos}"`,
-          employee?.dni,
-          item.periodo,
-          item.sueldoBase,
-          item.bonificaciones,
-          item.descuentos,
-          item.neto,
-          item.estado,
-        ].join(',');
-      })
-    ].join('\n');
+    const formatSunatNumber = (num: number) => num.toFixed(2);
 
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    // Formato de texto plano (TXT) para PLAME, usando | como separador
+    const txtContent = filteredPayrolls
+      .map(item => {
+        const employee = employees.find(e => e.id === item.employeeId);
+        if (!employee) return '';
+
+        // Estructura simplificada de ejemplo para PLAME
+        // Documento de Identidad (Tipo y Número) | Remuneración | Otros Ingresos | Descuentos
+        const tipoDocumento = '1'; // 1 para DNI
+        const numeroDocumento = employee.dni;
+        const remuneracionBasica = formatSunatNumber(item.sueldoBase);
+        const bonificaciones = formatSunatNumber(item.bonificaciones);
+        const descuentos = formatSunatNumber(item.descuentos);
+        
+        return [
+          tipoDocumento,
+          numeroDocumento,
+          remuneracionBasica,
+          bonificaciones,
+          descuentos,
+        ].join('|');
+      })
+      .filter(line => line) // Filtrar líneas vacías si no se encontró un empleado
+      .join('\n');
+
+    const blob = new Blob([txtContent], { type: 'text/plain;charset=utf-8;' });
     const link = document.createElement('a');
     if (link.href) {
       URL.revokeObjectURL(link.href);
     }
     const url = URL.createObjectURL(blob);
     link.href = url;
-    link.setAttribute('download', `planilla_${formattedMonthForInput}.csv`);
+    link.setAttribute('download', `planilla_PLAME_${formattedMonthForInput}.txt`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+
+    toast({
+      title: '✅ Exportación Iniciada',
+      description: `Se ha generado el archivo planilla_PLAME_${formattedMonthForInput}.txt`,
+    });
   };
 
   const payrollColumns = getPayrollColumns(handleAnalyze, isAnalyzing);
@@ -145,7 +159,7 @@ export default function PayrollPage() {
               />
             <Button variant="outline" onClick={handleExport}>
               <Download className="mr-2 h-4 w-4" />
-              Exportar Planilla
+              Exportar Planilla (SUNAT)
             </Button>
           </div>
         )}

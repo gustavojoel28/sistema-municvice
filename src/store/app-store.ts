@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { employees as initialEmployees, attendances as initialAttendances, leaveRequests as initialLeaveRequests, payrolls as initialPayrolls } from '@/lib/data';
+import { employees as initialEmployees, attendances as initialAttendances, leaveRequests as initialLeaveRequests, payrolls as initialPayrolls, previousPayrollsData as initialPreviousPayrolls } from '@/lib/data';
 import type { Employee, Attendance, LeaveRequest, Payroll } from '@/lib/types';
 
 interface AppState {
@@ -7,12 +7,14 @@ interface AppState {
   attendances: Attendance[];
   leaveRequests: LeaveRequest[];
   payrolls: Payroll[];
+  previousPayrollsData: { [key: number]: number[] };
   addEmployee: (employee: Omit<Employee, 'id'>) => void;
   updateEmployee: (employee: Employee) => void;
   deleteEmployee: (employeeId: number) => void;
   setLeaveRequests: (requests: LeaveRequest[]) => void;
   addLeaveRequest: (request: Omit<LeaveRequest, 'id'>) => void;
   updateLeaveRequestStatus: (id: number, status: 'Aprobado' | 'Rechazado') => void;
+  updatePayrollStatus: (id: number, status: 'Pagado') => void;
 }
 
 export const useStore = create<AppState>((set, get) => ({
@@ -20,6 +22,7 @@ export const useStore = create<AppState>((set, get) => ({
   attendances: initialAttendances,
   leaveRequests: initialLeaveRequests,
   payrolls: initialPayrolls,
+  previousPayrollsData: initialPreviousPayrolls,
   
   addEmployee: (employee) => set(state => {
     const newId = state.employees.reduce((maxId, emp) => Math.max(emp.id, maxId), 0) + 1;
@@ -45,5 +48,9 @@ export const useStore = create<AppState>((set, get) => ({
 
   updateLeaveRequestStatus: (id, status) => set(state => ({
     leaveRequests: state.leaveRequests.map(req => req.id === id ? { ...req, estado: status } : req)
+  })),
+
+  updatePayrollStatus: (id, status) => set(state => ({
+    payrolls: state.payrolls.map(p => p.id === id ? { ...p, estado: status } : p)
   })),
 }));

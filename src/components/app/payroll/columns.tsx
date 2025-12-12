@@ -3,7 +3,7 @@
 import { ColumnDef } from '@tanstack/react-table';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { MoreHorizontal, FileText, VenetianMask, Loader2 } from 'lucide-react';
+import { MoreHorizontal, FileText, VenetianMask, Loader2, CheckCircle } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -109,8 +109,16 @@ export const getPayrollColumns = (
   onAnalyze: (payroll: Payroll) => void,
   analyzingId: number | null
 ): ColumnDef<PayrollWithEmployee>[] => {
-  const employees = useStore.getState().employees;
+  const { employees, updatePayrollStatus } = useStore.getState();
   const getEmployeeInfo = (employeeId: number) => employees.find((e) => e.id === employeeId);
+
+  const handleStatusChange = (id: number) => {
+    updatePayrollStatus(id, 'Pagado');
+    toast({
+      title: '✅ Pago Registrado',
+      description: 'El estado de la planilla ha sido actualizado a "Pagado".',
+    });
+  };
 
   return [
   {
@@ -174,28 +182,31 @@ export const getPayrollColumns = (
 
       return (
         <div className="text-center">
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button variant="ghost" size="icon" onClick={() => onAnalyze(payroll)} disabled={isAnalyzing}>
-                  {isAnalyzing ? <Loader2 className="h-4 w-4 animate-spin" /> : <VenetianMask className="h-4 w-4 text-purple-600" />}
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>Analizar con IA</p>
-              </TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button variant="ghost" size="icon" onClick={() => employee && generatePayslipPDF(payroll, employee)}>
-                  <FileText className="h-4 w-4" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>Generar Boleta PDF</p>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
+           <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" className="h-8 w-8 p-0">
+                <span className="sr-only">Abrir menú</span>
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuLabel>Acciones</DropdownMenuLabel>
+              <DropdownMenuItem onClick={() => onAnalyze(payroll)} disabled={isAnalyzing}>
+                 {isAnalyzing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <VenetianMask className="mr-2 h-4 w-4" />}
+                 Analizar con IA
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => employee && generatePayslipPDF(payroll, employee)}>
+                <FileText className="mr-2 h-4 w-4" />
+                Generar Boleta PDF
+              </DropdownMenuItem>
+               {payroll.estado === 'Pendiente' && (
+                <DropdownMenuItem onClick={() => handleStatusChange(payroll.id)}>
+                  <CheckCircle className="mr-2 h-4 w-4" />
+                  Marcar como Pagado
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       );
     },

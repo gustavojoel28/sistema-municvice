@@ -21,6 +21,11 @@ export default function EmployeesPage() {
   const [isFormOpen, setIsFormOpen] = React.useState(false);
   const [selectedEmployee, setSelectedEmployee] = React.useState<Employee | null>(null);
   const [isDeleteAlertOpen, setIsDeleteAlertOpen] = React.useState(false);
+  const [isClient, setIsClient] = React.useState(false);
+
+  React.useEffect(() => {
+    setIsClient(true);
+  }, []);
   
   const sortEmployees = (employeeList: Employee[]) =>
     [...employeeList].sort((a, b) => new Date(b.fechaIngreso).getTime() - new Date(a.fechaIngreso).getTime());
@@ -98,12 +103,14 @@ export default function EmployeesPage() {
                 {selectedEmployee ? 'Editar Datos del Empleado' : 'Registrar Nuevo Empleado'}
               </DialogTitle>
             </DialogHeader>
-            <EmployeeForm 
-              key={selectedEmployee?.id || 'new'}
-              onFormSubmit={onFormSubmit} 
-              setFormOpen={setIsFormOpen} 
-              employee={selectedEmployee || undefined}
-            />
+            {isClient && (
+              <EmployeeForm 
+                key={selectedEmployee?.id || 'new'}
+                onFormSubmit={onFormSubmit} 
+                setFormOpen={setIsFormOpen} 
+                employee={selectedEmployee || undefined}
+              />
+            )}
           </DialogContent>
         </Dialog>
       </div>

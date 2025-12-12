@@ -29,6 +29,12 @@ const handleStatusChange = (
   });
 };
 
+const parseDateString = (dateString: string) => {
+  const [year, month, day] = dateString.split('T')[0].split('-').map(Number);
+  return new Date(year, month - 1, day);
+};
+
+
 export const getLeaveColumns = (
   userRole: User['role'],
   setLeaveRequests: Dispatch<SetStateAction<LeaveRequest[]>>
@@ -63,8 +69,8 @@ export const getLeaveColumns = (
     header: 'Fechas Solicitadas',
     cell: ({ row }) => {
       const { fechaInicio, fechaFin } = row.original;
-      const start = format(new Date(fechaInicio), "dd/MM/yy");
-      const end = format(new Date(fechaFin), "dd/MM/yy");
+      const start = format(parseDateString(fechaInicio), "dd/MM/yy");
+      const end = format(parseDateString(fechaFin), "dd/MM/yy");
       return <span>{start} - {end}</span>;
     },
   },

@@ -4,7 +4,7 @@ import * as React from 'react'
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { Loader2, Upload } from 'lucide-react';
+import { Loader2, Upload, User as UserIcon } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/select';
 import { toast } from '@/hooks/use-toast';
 import type { Employee } from '@/lib/types';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 const formSchema = z.object({
   dni: z.string().length(8, 'El DNI debe tener 8 dígitos.'),
@@ -36,10 +37,11 @@ const formSchema = z.object({
   fechaIngreso: z.string().refine((val) => !isNaN(Date.parse(val)), 'Fecha inválida.'),
   salario: z.coerce.number().min(0, 'El salario no puede ser negativo.'),
   estado: z.enum(['Activo', 'Licencia', 'Inactivo']),
+  avatarUrl: z.string().url().optional().or(z.literal('')),
 });
 
 type EmployeeFormProps = {
-  onFormSubmit: (data: Omit<Employee, 'id' | 'avatarUrl'>) => void;
+  onFormSubmit: (data: Omit<Employee, 'id'>) => void;
   setFormOpen: (isOpen: boolean) => void;
   employee?: Employee;
 };
@@ -47,6 +49,7 @@ type EmployeeFormProps = {
 export function EmployeeForm({ onFormSubmit, setFormOpen, employee }: EmployeeFormProps) {
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [fileName, setFileName] = React.useState('');
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -61,8 +64,11 @@ export function EmployeeForm({ onFormSubmit, setFormOpen, employee }: EmployeeFo
       fechaIngreso: new Date().toISOString().split('T')[0],
       salario: 1025,
       estado: 'Activo',
+      avatarUrl: '',
     },
   });
+
+  const avatarUrl = form.watch('avatarUrl');
 
   function onSubmit(values: z.infer<typeof formSchema>) {
     setIsSubmitting(true);
@@ -77,145 +83,174 @@ export function EmployeeForm({ onFormSubmit, setFormOpen, employee }: EmployeeFo
     }, 1000);
   }
 
+  const handleAvatarChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        form.setValue('avatarUrl', reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <FormField
-          control={form.control}
-          name="nombres"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Nombres</FormLabel>
-              <FormControl>
-                <Input placeholder="Nombres completos" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="apellidos"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Apellidos</FormLabel>
-              <FormControl>
-                <Input placeholder="Apellidos completos" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="dni"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>DNI</FormLabel>
-              <FormControl>
-                <Input placeholder="Documento de Identidad" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="cargo"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Cargo</FormLabel>
-              <FormControl>
-                <Input placeholder="Cargo del empleado" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="area"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Área</FormLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value}>
-                <FormControl>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Seleccione un área" />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  <SelectItem value="Administración">Administración</SelectItem>
-                  <SelectItem value="TI">TI</SelectItem>
-                  <SelectItem value="Logística">Logística</SelectItem>
-                  <SelectItem value="Obras Públicas">Obras Públicas</SelectItem>
-                  <SelectItem value="Servicios Sociales">Servicios Sociales</SelectItem>
-                </SelectContent>
-              </Select>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="salario"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Salario (PEN)</FormLabel>
-              <FormControl>
-                <Input type="number" placeholder="Salario mensual" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="fechaIngreso"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Fecha de Ingreso</FormLabel>
-              <FormControl>
-                <Input type="date" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="estado"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Estado</FormLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value}>
-                <FormControl>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Estado del empleado" />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  <SelectItem value="Activo">Activo</SelectItem>
-                  <SelectItem value="Licencia">Licencia</SelectItem>
-                  <SelectItem value="Inactivo">Inactivo</SelectItem>
-                </SelectContent>
-              </Select>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <div className="col-span-1 sm:col-span-2">
-            <FormLabel>Legajo Digital</FormLabel>
-            <div className="mt-2">
-                <label htmlFor="file-upload" className="flex w-full cursor-pointer items-center gap-2 rounded-md border-2 border-dashed border-input px-3 py-2 text-sm text-muted-foreground ring-offset-background focus-within:outline-none focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 hover:border-primary/50">
-                    <Upload className="h-4 w-4"/>
-                    <span>{fileName || 'Subir contrato, resoluciones, etc. (PDF)'}</span>
-                </label>
-                <Input id="file-upload" type="file" className="sr-only" onChange={(e) => setFileName(e.target.files?.[0]?.name || '')} accept=".pdf"/>
-            </div>
-            <FormDescription className="mt-1">
-                Puede subir los documentos del empleado en formato PDF.
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+        <div className="flex items-center gap-4">
+          <Avatar className="h-20 w-20">
+            <AvatarImage src={avatarUrl} />
+            <AvatarFallback className="text-3xl">
+              <UserIcon size={40}/>
+            </AvatarFallback>
+          </Avatar>
+          <div className="grid w-full max-w-sm items-center gap-1.5">
+            <FormLabel htmlFor="picture">Foto de Perfil</FormLabel>
+            <Input id="picture" type="file" accept="image/*" onChange={handleAvatarChange} ref={fileInputRef}/>
+            <FormDescription>
+              Seleccione una imagen para el perfil del empleado.
             </FormDescription>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <FormField
+            control={form.control}
+            name="nombres"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Nombres</FormLabel>
+                <FormControl>
+                  <Input placeholder="Nombres completos" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="apellidos"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Apellidos</FormLabel>
+                <FormControl>
+                  <Input placeholder="Apellidos completos" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="dni"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>DNI</FormLabel>
+                <FormControl>
+                  <Input placeholder="Documento de Identidad" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="cargo"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Cargo</FormLabel>
+                <FormControl>
+                  <Input placeholder="Cargo del empleado" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="area"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Área</FormLabel>
+                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Seleccione un área" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    <SelectItem value="Administración">Administración</SelectItem>
+                    <SelectItem value="TI">TI</SelectItem>
+                    <SelectItem value="Logística">Logística</SelectItem>
+                    <SelectItem value="Obras Públicas">Obras Públicas</SelectItem>
+                    <SelectItem value="Servicios Sociales">Servicios Sociales</SelectItem>
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="salario"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Salario (PEN)</FormLabel>
+                <FormControl>
+                  <Input type="number" placeholder="Salario mensual" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="fechaIngreso"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Fecha de Ingreso</FormLabel>
+                <FormControl>
+                  <Input type="date" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="estado"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Estado</FormLabel>
+                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Estado del empleado" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    <SelectItem value="Activo">Activo</SelectItem>
+                    <SelectItem value="Licencia">Licencia</SelectItem>
+                    <SelectItem value="Inactivo">Inactivo</SelectItem>
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <div className="col-span-1 sm:col-span-2">
+              <FormLabel>Legajo Digital</FormLabel>
+              <div className="mt-2">
+                  <label htmlFor="file-upload" className="flex w-full cursor-pointer items-center gap-2 rounded-md border-2 border-dashed border-input px-3 py-2 text-sm text-muted-foreground ring-offset-background focus-within:outline-none focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 hover:border-primary/50">
+                      <Upload className="h-4 w-4"/>
+                      <span>{fileName || 'Subir contrato, resoluciones, etc. (PDF)'}</span>
+                  </label>
+                  <Input id="file-upload" type="file" className="sr-only" onChange={(e) => setFileName(e.target.files?.[0]?.name || '')} accept=".pdf"/>
+              </div>
+              <FormDescription className="mt-1">
+                  Puede subir los documentos del empleado en formato PDF.
+              </FormDescription>
+          </div>
         </div>
         <div className="col-span-1 flex justify-end gap-2 sm:col-span-2">
           <Button variant="ghost" type="button" onClick={() => setFormOpen(false)}>Cancelar</Button>

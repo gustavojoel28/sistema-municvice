@@ -18,15 +18,14 @@ export default function EmployeesPage() {
   );
   const [isFormOpen, setIsFormOpen] = React.useState(false);
 
-  const addEmployee = (newEmployee: Omit<Employee, 'id' | 'avatarUrl'>) => {
+  const addEmployee = (newEmployee: Omit<Employee, 'id'>) => {
     const newId = employees.reduce((maxId, emp) => Math.max(emp.id, maxId), 0) + 1;
     const employeeToAdd: Employee = {
       ...newEmployee,
       id: newId,
-      avatarUrl: '', // No avatar image
     };
     setEmployees(prev => 
-      [employeeToAdd, ...prev]
+      [employeeToAdd, ...prev].sort((a, b) => new Date(b.fechaIngreso).getTime() - new Date(a.fechaIngreso).getTime())
     );
   };
   

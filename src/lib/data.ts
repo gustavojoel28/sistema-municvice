@@ -1,0 +1,45 @@
+import type { Employee, Attendance, Payroll, LeaveRequest } from './types';
+
+export const employees: Employee[] = [
+  { id: 1, dni: '71234567', nombres: 'Juan', apellidos: 'Pérez García', cargo: 'Jefe de TI', area: 'TI', fechaIngreso: '2020-01-15', salario: 5000, estado: 'Activo', avatarUrl: 'https://picsum.photos/seed/1/200/200' },
+  { id: 2, dni: '72345678', nombres: 'Maria', apellidos: 'Lopez Rodriguez', cargo: 'Coordinadora de RRHH', area: 'Administración', fechaIngreso: '2019-03-20', salario: 4500, estado: 'Activo', avatarUrl: 'https://picsum.photos/seed/2/200/200' },
+  { id: 3, dni: '73456789', nombres: 'Carlos', apellidos: 'Gomez Chavez', cargo: 'Analista de Sistemas', area: 'TI', fechaIngreso: '2021-06-01', salario: 3500, estado: 'Activo', avatarUrl: 'https://picsum.photos/seed/3/200/200' },
+  { id: 4, dni: '74567890', nombres: 'Ana', apellidos: 'Martinez Diaz', cargo: 'Asistente Administrativo', area: 'Administración', fechaIngreso: '2022-02-10', salario: 2500, estado: 'Activo', avatarUrl: 'https://picsum.photos/seed/4/200/200' },
+  { id: 5, dni: '75678901', nombres: 'Luis', apellidos 'Sanchez Vargas', cargo: 'Jefe de Obras', area: 'Obras Públicas', fechaIngreso: '2018-11-05', salario: 6000, estado: 'Activo', avatarUrl: 'https://picsum.photos/seed/5/200/200' },
+  { id: 6, dni: '76789012', nombres: 'Sofia', apellidos: 'Ramirez Torres', cargo: 'Especialista en Logística', area: 'Logística', fechaIngreso: '2023-01-20', salario: 3800, estado: 'Activo', avatarUrl: 'https://picsum.photos/seed/6/200/200' },
+  { id: 7, dni: '77890123', nombres: 'Jorge', apellidos: 'Mendoza Flores', cargo: 'Ingeniero Residente', area: 'Obras Públicas', fechaIngreso: '2021-08-15', salario: 4800, estado: 'Inactivo', avatarUrl: 'https://picsum.photos/seed/7/200/200' },
+  { id: 8, dni: '78901234', nombres: 'Laura', apellidos: 'Castillo Ruiz', cargo: 'Trabajadora Social', area: 'Servicios Sociales', fechaIngreso: '2022-05-30', salario: 3200, estado: 'Licencia', avatarUrl: 'https://picsum.photos/seed/8/200/200' },
+];
+
+export const attendances: Attendance[] = [
+  { id: 1, employeeId: 1, date: '2024-07-29', checkIn: '07:55', checkOut: '17:05', status: 'Puntual' },
+  { id: 2, employeeId: 2, date: '2024-07-29', checkIn: '08:15', checkOut: '17:01', status: 'Tarde' },
+  { id: 3, employeeId: 3, date: '2024-07-29', checkIn: '07:58', checkOut: '17:02', status: 'Puntual' },
+  { id: 4, employeeId: 4, date: '2024-07-29', checkIn: null, checkOut: null, status: 'Falta' },
+  { id: 5, employeeId: 5, date: '2024-07-29', checkIn: '08:00', checkOut: '17:00', status: 'Puntual' },
+  { id: 6, employeeId: 6, date: '2024-07-29', checkIn: '08:25', checkOut: '17:15', status: 'Tarde' },
+];
+
+export const payrolls: Payroll[] = [
+  { id: 1, employeeId: 1, periodo: 'Julio 2024', sueldoBase: 5000, bonificaciones: 200, descuentos: 650, neto: 4550, estado: 'Pagado' },
+  { id: 2, employeeId: 2, periodo: 'Julio 2024', sueldoBase: 4500, bonificaciones: 150, descuentos: 585, neto: 4065, estado: 'Pagado' },
+  { id: 3, employeeId: 3, periodo: 'Julio 2024', sueldoBase: 3500, bonificaciones: 0, descuentos: 455, neto: 3045, estado: 'Pagado' },
+  { id: 4, employeeId: 4, periodo: 'Julio 2024', sueldoBase: 2500, bonificaciones: 0, descuentos: 325, neto: 2175, estado: 'Pagado' },
+  { id: 5, employeeId: 5, periodo: 'Julio 2024', sueldoBase: 6000, bonificaciones: 500, descuentos: 780, neto: 5720, estado: 'Pagado' },
+];
+
+export const previousPayrollsData: { [key: number]: number[] } = {
+  1: [4550, 4550, 4500, 4600],
+  2: [4065, 4065, 4050, 4100],
+  3: [3045, 3045, 3000, 3050],
+  4: [2175, 2175, 2150, 2200],
+  5: [5720, 5720, 5700, 5800],
+};
+
+
+export const leaveRequests: LeaveRequest[] = [
+  { id: 1, employeeId: 3, tipo: 'Vacaciones', fechaInicio: '2024-08-15', fechaFin: '2024-08-30', motivo: 'Viaje familiar programado', estado: 'Aprobado' },
+  { id: 2, employeeId: 4, tipo: 'Permiso', fechaInicio: '2024-08-01', fechaFin: '2024-08-02', motivo: 'Asuntos personales urgentes', estado: 'Pendiente' },
+  { id: 3, employeeId: 1, tipo: 'Vacaciones', fechaInicio: '2024-09-01', fechaFin: '2024-09-07', motivo: 'Descanso médico', estado: 'Rechazado' },
+  { id: 4, employeeId: 1, tipo: 'Permiso', fechaInicio: '2024-08-05', fechaFin: '2024-08-05', motivo: 'Cita médica', estado: 'Pendiente' },
+];

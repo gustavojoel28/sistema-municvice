@@ -1,0 +1,67 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { Briefcase, Calculator, CalendarCheck, Clock, LayoutDashboard, Users } from 'lucide-react';
+
+import {
+  Sidebar,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarMenuButton,
+  SidebarFooter,
+} from '@/components/ui/sidebar';
+import { cn } from '@/lib/utils';
+import { Separator } from '../ui/separator';
+
+const links = [
+  { href: '/dashboard', label: 'Panel de Control', icon: LayoutDashboard },
+  { href: '/dashboard/employees', label: 'Empleados', icon: Users },
+  { href: '/dashboard/attendance', label: 'Asistencia', icon: Clock },
+  { href: '/dashboard/payroll', label: 'Planilla', icon: Calculator },
+  { href: '/dashboard/leave', label: 'Licencias', icon: CalendarCheck },
+];
+
+export function AppSidebar() {
+  const pathname = usePathname();
+
+  return (
+    <Sidebar>
+      <SidebarHeader>
+        <div className="flex items-center gap-2 p-2">
+           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+             <Briefcase className="h-6 w-6" />
+           </div>
+          <div className="flex flex-col group-data-[collapsible=icon]:hidden">
+            <h2 className="font-headline text-lg font-bold text-sidebar-primary-foreground">MuniVice</h2>
+            <p className="text-xs text-sidebar-foreground">Portal RRHH</p>
+          </div>
+        </div>
+      </SidebarHeader>
+      <Separator className="bg-sidebar-border" />
+      <SidebarMenu className="flex-1 p-2">
+        {links.map((link) => (
+          <SidebarMenuItem key={link.href}>
+            <SidebarMenuButton
+              asChild
+              isActive={pathname === link.href}
+              tooltip={link.label}
+              className={cn(pathname === link.href && "font-bold")}
+            >
+              <Link href={link.href}>
+                <link.icon className="h-5 w-5" />
+                <span>{link.label}</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        ))}
+      </SidebarMenu>
+      <SidebarFooter>
+        <div className="p-2 text-center text-xs text-sidebar-foreground/60 group-data-[collapsible=icon]:hidden">
+          <p>&copy; {new Date().getFullYear()} Municipalidad de Vice</p>
+        </div>
+      </SidebarFooter>
+    </Sidebar>
+  );
+}

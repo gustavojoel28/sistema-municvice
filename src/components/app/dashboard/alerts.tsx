@@ -4,8 +4,7 @@ import * as React from 'react';
 import { subMonths, format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { AlertCircle, Calendar } from 'lucide-react';
-import { useStore } from '@/store/app-store';
-import type { Alert as AlertType, Employee } from '@/lib/types';
+import type { Alert as AlertType, Employee, Attendance, LeaveRequest } from '@/lib/types';
 import {
   Card,
   CardContent,
@@ -25,15 +24,26 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection } from 'firebase/firestore';
 
 const ALERTS_PER_PAGE = 6;
 
 export function DashboardAlerts() {
-  const { employees, attendances, leaveRequests } = useStore();
+  const firestore = useFirestore();
+  const { data: employees } = useCollection<Employee>(useMemoFirebase(() => collection(firestore, 'employees'), [firestore]));
+  const { data: attendances } = useCollection<Attendance>(useMemoFirebase(() => collection(firestore, 'attendances'), [firestore]));
+  const { data: leaveRequests } = useCollection<LeaveRequest>(useMemoFirebase(() => collection(firestore, 'leave_requests'), [firestore]));
+  
   const [alerts, setAlerts] = React.useState<AlertType[]>([]);
   const [currentPage, setCurrentPage] = React.useState(0);
 
   React.useEffect(() => {
+    if (!attendances || !leaveRequests) {
+        setAlerts([]);
+        return;
+    }
+
     const generateAlerts = () => {
       const oneMonthAgo = subMonths(new Date(), 1);
       const newAlerts: AlertType[] = [];
@@ -63,7 +73,7 @@ export function DashboardAlerts() {
       });
       
       // 2. Lateness Recurrence
-      const employeeTardiness: Record<number, number> = {};
+      const employeeTardiness: Record<string, number> = {};
       attendances.forEach(a => {
         if (a.status === 'Tarde' && parseISO(a.date) >= oneMonthAgo) {
           employeeTardiness[a.employeeId] = (employeeTardiness[a.employeeId] || 0) + 1;
@@ -72,10 +82,9 @@ export function DashboardAlerts() {
       
       Object.entries(employeeTardiness).forEach(([employeeId, count]) => {
         if (count >= 3) {
-          const numEmployeeId = parseInt(employeeId, 10);
           newAlerts.push({
             id: `lr-${employeeId}`,
-            employeeId: numEmployeeId,
+            employeeId: employeeId,
             type: 'Reincidencia de Tardanzas',
             date: format(new Date(), 'yyyy-MM-dd'),
             description: `${count} tardanzas en el último mes.`,
@@ -91,8 +100,8 @@ export function DashboardAlerts() {
     generateAlerts();
   }, [attendances, leaveRequests]);
 
-  const getEmployee = (id: number): Employee | undefined => {
-    return employees.find(e => e.id === id);
+  const getEmployee = (id: string): Employee | undefined => {
+    return employees?.find(e => e.id === id);
   }
   
   const totalPages = Math.ceil(alerts.length / ALERTS_PER_PAGE);

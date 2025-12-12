@@ -24,33 +24,40 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { useStore } from '@/store/app-store';
 import { format } from 'date-fns';
 import { DashboardAlerts } from './alerts';
 import { useAuthContext } from '@/hooks/use-auth-provider';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection, query, where } from 'firebase/firestore';
+import type { Employee, Attendance, LeaveRequest } from '@/lib/types';
 
 export function DashboardOverview() {
-  const employees = useStore(state => state.employees);
-  const attendances = useStore(state => state.attendances);
-  const leaveRequests = useStore(state => state.leaveRequests);
+  const firestore = useFirestore();
   const { user } = useAuthContext();
+
+  const employeesQuery = useMemoFirebase(() => collection(firestore, 'employees'), [firestore]);
+  const { data: employees, isLoading: isLoadingEmployees } = useCollection<Employee>(employeesQuery);
+
+  const todayStr = React.useMemo(() => format(new Date(), 'yyyy-MM-dd'), []);
+  const attendancesQuery = useMemoFirebase(() => query(collection(firestore, 'attendances'), where('date', '==', todayStr)), [firestore, todayStr]);
+  const { data: todayAttendances, isLoading: isLoadingAttendances } = useCollection<Attendance>(attendancesQuery);
+
+  const leaveRequestsQuery = useMemoFirebase(() => collection(firestore, 'leave_requests'), [firestore]);
+  const { data: leaveRequests, isLoading: isLoadingLeaves } = useCollection<LeaveRequest>(leaveRequestsQuery);
 
   const [isClient, setIsClient] = React.useState(false);
   React.useEffect(() => {
     setIsClient(true);
   }, []);
 
-  const totalEmployees = employees.length;
-
-  const todayStr = isClient ? format(new Date(), 'yyyy-MM-dd') : '';
-  const todayAttendances = isClient ? attendances.filter(a => a.date === todayStr) : [];
-
-  const todayPresent = todayAttendances.filter(a => a.status === 'Puntual' || a.status === 'Tarde').length;
-  const todayLate = todayAttendances.filter(a => a.status === 'Tarde').length;
+  const totalEmployees = employees?.length ?? 0;
   
-  const pendingLeaves = leaveRequests.filter(l => l.status === 'Pendiente').length;
+  const todayPresent = todayAttendances?.filter(a => a.status === 'Puntual' || a.status === 'Tarde').length ?? 0;
+  const todayLate = todayAttendances?.filter(a => a.status === 'Tarde').length ?? 0;
+  
+  const pendingLeaves = leaveRequests?.filter(l => l.estado === 'Pendiente').length ?? 0;
 
-  const employeeByArea = employees.reduce((acc, employee) => {
+  const employeeByArea = (employees || []).reduce((acc, employee) => {
     acc[employee.area] = (acc[employee.area] || 0) + 1;
     return acc;
   }, {} as Record<string, number>);
@@ -59,6 +66,8 @@ export function DashboardOverview() {
     name,
     total,
   }));
+  
+  const isLoading = isLoadingEmployees || isLoadingAttendances || isLoadingLeaves;
 
   return (
     <div className="space-y-6">

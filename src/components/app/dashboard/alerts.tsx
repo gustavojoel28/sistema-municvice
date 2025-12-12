@@ -83,7 +83,9 @@ export function DashboardAlerts() {
         }
       });
       
-      setAlerts(newAlerts.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
+      // Sort alerts by date, most recent first
+      const sortedAlerts = newAlerts.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+      setAlerts(sortedAlerts);
     };
 
     generateAlerts();

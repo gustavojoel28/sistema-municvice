@@ -68,10 +68,10 @@ export default function EmployeesPage() {
 
   const columns = getEmployeeColumns(openEditDialog, openDeleteAlert);
 
-  const sortedEmployees = React.useMemo(() => 
-    [...employees].sort((a, b) => new Date(b.fechaIngreso).getTime() - new Date(a.fechaIngreso).getTime()),
-    [employees]
-  );
+  const sortedEmployees = React.useMemo(() => {
+    if (!isClient) return [];
+    return [...employees].sort((a, b) => new Date(b.fechaIngreso).getTime() - new Date(a.fechaIngreso).getTime())
+  }, [employees, isClient]);
 
   return (
     <div className="space-y-6">

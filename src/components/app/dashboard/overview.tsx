@@ -1,5 +1,6 @@
 'use client';
 
+import * as React from 'react';
 import Link from 'next/link';
 import {
   Bar,
@@ -32,10 +33,15 @@ export function DashboardOverview() {
   const attendances = useStore(state => state.attendances);
   const leaveRequests = useStore(state => state.leaveRequests);
 
+  const [isClient, setIsClient] = React.useState(false);
+  React.useEffect(() => {
+    setIsClient(true);
+  }, []);
+
   const totalEmployees = employees.length;
 
-  const todayStr = format(new Date(), 'yyyy-MM-dd');
-  const todayAttendances = attendances.filter(a => a.date === todayStr);
+  const todayStr = isClient ? format(new Date(), 'yyyy-MM-dd') : '';
+  const todayAttendances = isClient ? attendances.filter(a => a.date === todayStr) : [];
 
   const todayPresent = todayAttendances.filter(a => a.status === 'Puntual' || a.status === 'Tarde').length;
   const todayLate = todayAttendances.filter(a => a.status === 'Tarde').length;
@@ -79,8 +85,17 @@ export function DashboardOverview() {
               <Activity className="h-5 w-5 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{todayPresent} / {totalEmployees}</div>
-              <p className="text-xs text-muted-foreground">{todayLate} tardanzas hoy</p>
+              {isClient ? (
+                <>
+                  <div className="text-2xl font-bold">{todayPresent} / {totalEmployees}</div>
+                  <p className="text-xs text-muted-foreground">{todayLate} tardanzas hoy</p>
+                </>
+              ) : (
+                <>
+                  <div className="text-2xl font-bold">- / {totalEmployees}</div>
+                  <p className="text-xs text-muted-foreground">Cargando...</p>
+                </>
+              )}
             </CardContent>
           </Card>
         </Link>

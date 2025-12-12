@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { Download, VenetianMask } from 'lucide-react';
-import { payrolls as initialPayrolls, employees, previousPayrollsData } from '@/lib/data';
+import { useStore } from '@/store/app-store';
 import type { Payroll } from '@/lib/types';
 import { payrollAnomalyDetection } from '@/ai/flows/payroll-anomaly-detection';
 import { format, parse } from 'date-fns';
@@ -17,11 +17,21 @@ import { toast } from '@/hooks/use-toast';
 import { Input } from '@/components/ui/input';
 
 export default function PayrollPage() {
-  const [allPayrolls] = React.useState(initialPayrolls);
+  const { allPayrolls, employees, previousPayrollsData } = useStore(state => ({
+    allPayrolls: state.payrolls,
+    employees: state.employees,
+    previousPayrollsData: state.previousPayrollsData,
+  }));
   const [filteredPayrolls, setFilteredPayrolls] = React.useState<Payroll[]>([]);
-  const [selectedMonth, setSelectedMonth] = React.useState<Date>(new Date());
+  const [selectedMonth, setSelectedMonth] = React.useState<Date | undefined>(undefined);
   const [analysisResult, setAnalysisResult] = React.useState<{ payroll: Payroll, result: any } | null>(null);
   const [isAnalyzing, setIsAnalyzing] = React.useState<number | null>(null);
+  const [isClient, setIsClient] = React.useState(false);
+
+  React.useEffect(() => {
+    setIsClient(true);
+    setSelectedMonth(new Date());
+  }, []);
 
   React.useEffect(() => {
     if (selectedMonth) {
@@ -125,18 +135,20 @@ export default function PayrollPage() {
           <h1 className="font-headline text-3xl font-bold tracking-tight">Gestión de Planilla</h1>
           <p className="text-muted-foreground">Calcule, verifique y exporte las planillas de pago.</p>
         </div>
-        <div className="flex items-center gap-2">
-           <Input
-              type="month"
-              value={formattedMonthForInput}
-              onChange={handleMonthChange}
-              className="w-auto"
-            />
-          <Button variant="outline" onClick={handleExport}>
-            <Download className="mr-2 h-4 w-4" />
-            Exportar Planilla
-          </Button>
-        </div>
+        {isClient && (
+          <div className="flex items-center gap-2">
+            <Input
+                type="month"
+                value={formattedMonthForInput}
+                onChange={handleMonthChange}
+                className="w-auto"
+              />
+            <Button variant="outline" onClick={handleExport}>
+              <Download className="mr-2 h-4 w-4" />
+              Exportar Planilla
+            </Button>
+          </div>
+        )}
       </div>
 
       {analysisResult && (
@@ -153,7 +165,7 @@ export default function PayrollPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Planilla de Pagos - {capitalizedTitle}</CardTitle>
+          <CardTitle>Planilla de Pagos - {isClient ? capitalizedTitle : "Cargando..."}</CardTitle>
           <CardDescription>Revise los cálculos y estados de pago de los empleados.</CardDescription>
         </CardHeader>
         <CardContent>

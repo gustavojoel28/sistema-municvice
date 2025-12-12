@@ -17,12 +17,13 @@ import type { Attendance } from '@/lib/types';
 export default function AttendancePage() {
   const allAttendances = useStore(state => state.attendances);
   const employees = useStore(state => state.employees);
-  const [date, setDate] = React.useState<Date>(new Date());
+  const [date, setDate] = React.useState<Date | undefined>(undefined);
   const [filteredAttendances, setFilteredAttendances] = React.useState<Attendance[]>([]);
   const [isClient, setIsClient] = React.useState(false);
 
   React.useEffect(() => {
     setIsClient(true);
+    setDate(new Date());
   }, []);
 
   React.useEffect(() => {

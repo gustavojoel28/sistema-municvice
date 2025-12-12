@@ -5,6 +5,8 @@ import { Download, VenetianMask } from 'lucide-react';
 import { payrolls as initialPayrolls, employees, previousPayrollsData } from '@/lib/data';
 import type { Payroll } from '@/lib/types';
 import { payrollAnomalyDetection } from '@/ai/flows/payroll-anomaly-detection';
+import { format, parse } from 'date-fns';
+import { es } from 'date-fns/locale';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -12,11 +14,34 @@ import { ReusableDataTable } from '@/components/app/reusable-data-table';
 import { getPayrollColumns } from '@/components/app/payroll/columns';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { toast } from '@/hooks/use-toast';
+import { Input } from '@/components/ui/input';
 
 export default function PayrollPage() {
-  const [payrolls] = React.useState(initialPayrolls);
+  const [allPayrolls] = React.useState(initialPayrolls);
+  const [filteredPayrolls, setFilteredPayrolls] = React.useState<Payroll[]>([]);
+  const [selectedMonth, setSelectedMonth] = React.useState<Date>(new Date(2024, 6)); // Default to July 2024
   const [analysisResult, setAnalysisResult] = React.useState<{ payroll: Payroll, result: any } | null>(null);
   const [isAnalyzing, setIsAnalyzing] = React.useState<number | null>(null);
+
+  React.useEffect(() => {
+    const monthStr = format(selectedMonth, 'MMMM yyyy', { locale: es });
+    const capitalizedMonth = monthStr.charAt(0).toUpperCase() + monthStr.slice(1);
+    const dataForMonth = allPayrolls.filter(p => p.periodo === capitalizedMonth);
+    setFilteredPayrolls(dataForMonth);
+  }, [selectedMonth, allPayrolls]);
+  
+  const handleMonthChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const monthValue = event.target.value; // YYYY-MM
+    if (monthValue) {
+      const [year, month] = monthValue.split('-').map(Number);
+      setSelectedMonth(new Date(year, month - 1));
+    }
+  };
+
+  const formattedMonthForInput = selectedMonth ? format(selectedMonth, 'yyyy-MM') : '';
+  const formattedMonthForTitle = selectedMonth ? format(selectedMonth, 'MMMM yyyy', { locale: es }) : '';
+  const capitalizedTitle = formattedMonthForTitle.charAt(0).toUpperCase() + formattedMonthForTitle.slice(1);
+
 
   const handleAnalyze = async (payroll: Payroll) => {
     setIsAnalyzing(payroll.id);
@@ -44,11 +69,11 @@ export default function PayrollPage() {
   };
 
   const handleExport = () => {
-    if (payrolls.length === 0) {
+    if (filteredPayrolls.length === 0) {
       toast({
         variant: "destructive",
         title: "No hay datos para exportar",
-        description: "No hay registros de planillas para exportar.",
+        description: "No hay registros de planillas para el mes seleccionado.",
       });
       return;
     }
@@ -56,7 +81,7 @@ export default function PayrollPage() {
     const headers = ["Empleado", "DNI", "Periodo", "Sueldo Base", "Bonificaciones", "Descuentos", "Neto a Pagar", "Estado"];
     const csvContent = [
       headers.join(','),
-      ...payrolls.map(item => {
+      ...filteredPayrolls.map(item => {
         const employee = employees.find(e => e.id === item.employeeId);
         return [
           `"${employee?.nombres} ${employee?.apellidos}"`,
@@ -78,7 +103,7 @@ export default function PayrollPage() {
     }
     const url = URL.createObjectURL(blob);
     link.href = url;
-    link.setAttribute('download', `planilla_general_julio_2024.csv`);
+    link.setAttribute('download', `planilla_${formattedMonthForInput}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -88,15 +113,23 @@ export default function PayrollPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-2">
           <h1 className="font-headline text-3xl font-bold tracking-tight">Gestión de Planilla</h1>
           <p className="text-muted-foreground">Calcule, verifique y exporte las planillas de pago.</p>
         </div>
-        <Button variant="outline" onClick={handleExport}>
-          <Download className="mr-2 h-4 w-4" />
-          Exportar Planilla General
-        </Button>
+        <div className="flex items-center gap-2">
+           <Input
+              type="month"
+              value={formattedMonthForInput}
+              onChange={handleMonthChange}
+              className="w-auto"
+            />
+          <Button variant="outline" onClick={handleExport}>
+            <Download className="mr-2 h-4 w-4" />
+            Exportar Planilla
+          </Button>
+        </div>
       </div>
 
       {analysisResult && (
@@ -113,13 +146,13 @@ export default function PayrollPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Planilla de Pagos - Julio 2024</CardTitle>
+          <CardTitle>Planilla de Pagos - {capitalizedTitle}</CardTitle>
           <CardDescription>Revise los cálculos y estados de pago de los empleados.</CardDescription>
         </CardHeader>
         <CardContent>
           <ReusableDataTable
             columns={payrollColumns}
-            data={payrolls}
+            data={filteredPayrolls}
             filterColumnId="employeeName"
             filterPlaceholder="Filtrar por empleado..."
           />

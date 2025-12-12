@@ -46,11 +46,19 @@ export const attendances: Attendance[] = [
 ];
 
 export const payrolls: Payroll[] = [
+  // Julio 2024
   { id: 1, employeeId: 1, periodo: 'Julio 2024', sueldoBase: 5000, bonificaciones: 200, descuentos: 650, neto: 4550, estado: 'Pagado' },
   { id: 2, employeeId: 2, periodo: 'Julio 2024', sueldoBase: 4500, bonificaciones: 150, descuentos: 585, neto: 4065, estado: 'Pagado' },
   { id: 3, employeeId: 3, periodo: 'Julio 2024', sueldoBase: 3500, bonificaciones: 0, descuentos: 455, neto: 3045, estado: 'Pagado' },
   { id: 4, employeeId: 4, periodo: 'Julio 2024', sueldoBase: 2500, bonificaciones: 0, descuentos: 325, neto: 2175, estado: 'Pagado' },
   { id: 5, employeeId: 5, periodo: 'Julio 2024', sueldoBase: 6000, bonificaciones: 500, descuentos: 780, neto: 5720, estado: 'Pagado' },
+  // Junio 2024
+  { id: 6, employeeId: 1, periodo: 'Junio 2024', sueldoBase: 5000, bonificaciones: 200, descuentos: 650, neto: 4550, estado: 'Pagado' },
+  { id: 7, employeeId: 2, periodo: 'Junio 2024', sueldoBase: 4500, bonificaciones: 150, descuentos: 585, neto: 4065, estado: 'Pagado' },
+  { id: 8, employeeId: 3, periodo: 'Junio 2024', sueldoBase: 3500, bonificaciones: 50, descuentos: 455, neto: 3095, estado: 'Pagado' },
+  // Agosto 2024
+  { id: 9, employeeId: 1, periodo: 'Agosto 2024', sueldoBase: 5100, bonificaciones: 0, descuentos: 663, neto: 4437, estado: 'Pendiente' },
+  { id: 10, employeeId: 2, periodo: 'Agosto 2024', sueldoBase: 4500, bonificaciones: 200, descuentos: 585, neto: 4115, estado: 'Pendiente' },
 ];
 
 export const previousPayrollsData: { [key: number]: number[] } = {

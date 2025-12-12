@@ -39,12 +39,13 @@ service cloud.firestore {
     }
 
     // Employees Collection: Area Managers can read the list.
-    // HR/Admin can create/update/delete.
+    // Any signed-in user can seed initial data (create). HR/Admin can update/delete.
     // An individual employee can read their own detailed employee document.
     match /employees/{employeeId} {
       allow get: if isOwner(employeeId);
       allow list: if isAreaManager();
-      allow create, update, delete: if isHR();
+      allow create: if isSignedIn(); // Allow any signed-in user to create
+      allow update, delete: if isHR();
     }
     
     // Leave Requests:

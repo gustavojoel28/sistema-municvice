@@ -14,7 +14,6 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Tooltip, TooltipProvider, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import type { Payroll, Employee } from '@/lib/types';
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -109,7 +108,8 @@ export const getPayrollColumns = (
   onAnalyze: (payroll: Payroll) => void,
   analyzingId: number | null
 ): ColumnDef<PayrollWithEmployee>[] => {
-  const { employees, updatePayrollStatus } = useStore.getState();
+  const employees = useStore.getState().employees;
+  const updatePayrollStatus = useStore.getState().updatePayrollStatus;
   const getEmployeeInfo = (employeeId: number) => employees.find((e) => e.id === employeeId);
 
   const handleStatusChange = (id: number) => {

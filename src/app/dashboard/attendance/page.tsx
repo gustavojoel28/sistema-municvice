@@ -5,7 +5,7 @@ import { Download, UploadCloud } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, writeBatch } from 'firebase/firestore';
+import { collection, writeBatch, doc } from 'firebase/firestore';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -115,34 +115,16 @@ export default function AttendancePage() {
       const batch = writeBatch(firestore);
       const attendancesCollection = collection(firestore, 'attendances');
       
-      const employeeIdMap: { [key: number]: string } = {};
-      employees.forEach(emp => {
-          const matchingSeedEmployee = seedAttendances.find(seed => seed.employeeId === emp.id);
-          if (matchingSeedEmployee) {
-              employeeIdMap[seed.employeeId] = emp.id;
-          }
-      });
-      
       seedAttendances.forEach((attendanceTemplate) => {
-        const docRef = collection(attendancesCollection).doc();
+        const docRef = doc(attendancesCollection);
         
-        const finalData = {
-          ...attendanceTemplate,
-          id: docRef.id,
-        };
-        // @ts-ignore
-        delete finalData.employeeId; 
+        const finalData = { ...attendanceTemplate, id: docRef.id };
         
         const employeeInfo = employees.find(e => e.dni === {
-            1: '71234567',
-            2: '72345678',
-            3: '73456789',
-            4: '74567890',
-            5: '75678901',
-            6: '76789012',
-            7: '77890123',
-            8: '78901234',
-        }[attendanceTemplate.employeeId as number]);
+            1: '71234567', 2: '72345678', 3: '73456789',
+            4: '74567890', 5: '75678901', 6: '76789012',
+            7: '77890123', 8: '78901234',
+        }[attendanceTemplate.employeeId as any]);
 
         if (employeeInfo) {
             batch.set(docRef, { ...finalData, employeeId: employeeInfo.id });

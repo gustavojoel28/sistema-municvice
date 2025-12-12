@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Briefcase, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
@@ -36,17 +36,18 @@ export default function LoginPage() {
   const router = useRouter();
   const { user, isLoading: isAuthLoading } = useAuthContext();
 
-  if (isAuthLoading) {
+  useEffect(() => {
+    if (user) {
+      router.push('/dashboard');
+    }
+  }, [user, router]);
+
+  if (isAuthLoading || user) {
     return (
        <div className="flex h-screen w-full items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
-  }
-
-  if (user) {
-    router.push('/dashboard');
-    return null;
   }
 
   const handleAuthAction = async (event: React.FormEvent<HTMLFormElement>) => {

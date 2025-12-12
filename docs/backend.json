@@ -47,7 +47,7 @@
       },
       "required": ["employeeId", "tipo", "fechaInicio", "fechaFin", "motivo", "estado"]
     },
-     "Attendance": {
+    "Attendance": {
       "title": "Attendance",
       "type": "object",
       "description": "Represents an employee's daily attendance record.",
@@ -59,6 +59,33 @@
         "status": { "type": "string", "enum": ["Puntual", "Tarde", "Falta"], "description": "The attendance status." }
       },
       "required": ["employeeId", "date", "status"]
+    },
+    "PayrollItem": {
+      "title": "Payroll Item",
+      "type": "object",
+      "description": "Represents a single employee's payroll calculation within a period.",
+      "properties": {
+        "employeeId": { "type": "string", "description": "UID of the employee." },
+        "sueldoBase": { "type": "number" },
+        "bonificaciones": { "type": "number" },
+        "descuentos": { "type": "number" },
+        "neto": { "type": "number" },
+        "estado": { "type": "string", "enum": ["Pagado", "Pendiente"] }
+      },
+      "required": ["employeeId", "sueldoBase", "bonificaciones", "descuentos", "neto", "estado"]
+    },
+    "Payroll": {
+      "title": "Payroll",
+      "type": "object",
+      "description": "Represents the payroll for a specific period, containing multiple payroll items.",
+      "properties": {
+        "periodo": { "type": "string", "description": "The payroll period, e.g., 'Noviembre 2025'." },
+        "items": {
+          "type": "array",
+          "items": { "$ref": "#/entities/PayrollItem" }
+        }
+      },
+      "required": ["periodo", "items"]
     }
   },
   "auth": {
@@ -96,6 +123,14 @@
           "entityName": "Attendance",
           "schema": { "$ref": "#/entities/Attendance" },
           "description": "A flat collection of all attendance records from all employees."
+        }
+      },
+      {
+        "path": "/payrolls/{payrollId}",
+        "definition": {
+          "entityName": "Payroll",
+          "schema": { "$ref": "#/entities/Payroll" },
+          "description": "A collection where each document represents a payroll period (e.g., '2025-11'). The document ID is the period in 'YYYY-MM' format."
         }
       }
     ]

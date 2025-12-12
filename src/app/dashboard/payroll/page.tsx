@@ -1,14 +1,17 @@
+
 'use client';
 
 import * as React from 'react';
-import { Download, VenetianMask } from 'lucide-react';
+import { Download, VenetianMask, UploadCloud } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, query, where } from 'firebase/firestore';
-import type { Payroll, Employee } from '@/lib/types';
+import { useCollection, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection, doc, setDoc, writeBatch } from 'firebase/firestore';
+import type { Payroll, Employee, PayrollItem } from '@/lib/types';
 import { payrollAnomalyDetection } from '@/ai/flows/payroll-anomaly-detection';
+import { generateNovember2025Payroll } from '@/lib/data';
+
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -22,37 +25,32 @@ export default function PayrollPage() {
   const firestore = useFirestore();
   
   const [selectedMonth, setSelectedMonth] = React.useState<Date | undefined>(undefined);
-  const [analysisResult, setAnalysisResult] = React.useState<{ payroll: Payroll, result: any } | null>(null);
+  const [analysisResult, setAnalysisResult] = React.useState<{ payrollItem: PayrollItem, result: any } | null>(null);
   const [isAnalyzing, setIsAnalyzing] = React.useState<string | null>(null);
   const [isClient, setIsClient] = React.useState(false);
+  const [isSeeding, setIsSeeding] = React.useState(false);
 
   React.useEffect(() => {
     setIsClient(true);
     // Set initial month to the one with mock data
-    const mockDate = new Date();
-    mockDate.setMonth(mockDate.getMonth()); 
+    const mockDate = new Date(2025, 10); // November 2025
     setSelectedMonth(mockDate);
   }, []);
 
-  const capitalizedMonth = selectedMonth 
-    ? (d => d.charAt(0).toUpperCase() + d.slice(1))(format(selectedMonth, 'MMMM yyyy', { locale: es }))
-    : '';
-
-  // Still using mock data for payrolls for now as it's not fully migrated
-  const { allPayrolls: mockPayrolls, previousPayrollsData: mockPreviousPayrolls, employees: mockEmployees } = useCollection(null).data || { allPayrolls: [], previousPayrollsData: {}, employees: [] };
+  const formattedMonthForDocId = selectedMonth ? format(selectedMonth, 'yyyy-MM') : '';
   
-  // This page is partially migrated. It fetches employees from firestore but payrolls from mock store.
   const employeesQuery = useMemoFirebase(() => collection(firestore, 'employees'), [firestore]);
   const { data: employees, isLoading: isLoadingEmployees } = useCollection<Employee>(employeesQuery);
   
-  const filteredPayrolls: Payroll[] = React.useMemo(() => {
-    if (!capitalizedMonth || !mockPayrolls) return [];
-    // The data is still local, so we filter it on the client
-    // @ts-ignore
-    return mockPayrolls.filter(p => p.periodo === capitalizedMonth);
-  }, [capitalizedMonth, mockPayrolls]);
-  
+  const payrollDocRef = useMemoFirebase(() => {
+    if (!formattedMonthForDocId) return null;
+    return doc(firestore, 'payrolls', formattedMonthForDocId);
+  }, [firestore, formattedMonthForDocId]);
 
+  const { data: payrollDoc, isLoading: isLoadingPayroll } = useDoc<Payroll>(payrollDocRef);
+
+  const filteredPayrolls: PayrollItem[] = payrollDoc?.items || [];
+  
   const handleMonthChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const monthValue = event.target.value; // YYYY-MM
     if (monthValue) {
@@ -66,24 +64,23 @@ export default function PayrollPage() {
   const capitalizedTitle = formattedMonthForTitle.charAt(0).toUpperCase() + formattedMonthForTitle.slice(1);
 
 
-  const handleAnalyze = async (payroll: Payroll) => {
-    setIsAnalyzing(payroll.id);
+  const handleAnalyze = async (payrollItem: PayrollItem) => {
+    setIsAnalyzing(payrollItem.employeeId);
     setAnalysisResult(null);
 
-    const employee = employees?.find(e => e.id === payroll.employeeId);
+    const employee = employees?.find(e => e.id === payrollItem.employeeId);
     if (!employee) return;
 
     try {
       // Create a deviation for demonstration
-      const currentPayrollAmount = payroll.neto + 500;
+      const currentPayrollAmount = payrollItem.neto + 500;
       
       const result = await payrollAnomalyDetection({
         employeeId: employee.dni,
         currentPayroll: currentPayrollAmount,
-        // @ts-ignore
-        previousPayrolls: mockPreviousPayrolls[payroll.employeeId] || [],
+        previousPayrolls: [], // This needs to be populated from a history source if available
       });
-      setAnalysisResult({ payroll, result });
+      setAnalysisResult({ payrollItem, result });
     } catch (error) {
       console.error("Error analyzing payroll:", error);
       toast({
@@ -148,7 +145,39 @@ export default function PayrollPage() {
     });
   };
 
-  const payrollColumns = getPayrollColumns(handleAnalyze, isAnalyzing);
+  const handleSeedData = async () => {
+    if (!firestore || !employees || employees.length === 0) {
+        toast({
+            variant: 'destructive',
+            title: 'Error',
+            description: 'Los datos de los empleados deben cargarse primero.',
+        });
+        return;
+    }
+    setIsSeeding(true);
+
+    try {
+        const payrollData = generateNovember2025Payroll(employees);
+        const docRef = doc(firestore, 'payrolls', '2025-11');
+        await setDoc(docRef, payrollData);
+        
+        toast({
+            title: '✅ Datos Cargados',
+            description: 'La planilla de Noviembre 2025 ha sido cargada en Firestore.',
+        });
+    } catch (error) {
+        console.error('Error seeding payroll data:', error);
+        toast({
+            variant: 'destructive',
+            title: 'Error',
+            description: 'No se pudieron cargar los datos de planilla.',
+        });
+    } finally {
+        setIsSeeding(false);
+    }
+  };
+
+  const payrollColumns = getPayrollColumns(handleAnalyze, isAnalyzing, payrollDoc, firestore);
 
   const enrichedPayrolls = React.useMemo(() => {
     if (!filteredPayrolls || !employees) return [];
@@ -161,12 +190,14 @@ export default function PayrollPage() {
     })
   }, [filteredPayrolls, employees]);
 
+  const isLoading = isLoadingEmployees || isLoadingPayroll;
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-2">
           <h1 className="font-headline text-3xl font-bold tracking-tight">Gestión de Planilla</h1>
-          <p className="text-muted-foreground">Calcule, verifique y exporte las planillas de pago. (Datos de ejemplo)</p>
+          <p className="text-muted-foreground">Calcule, verifique y exporte las planillas de pago.</p>
         </div>
         {isClient && (
           <div className="flex items-center gap-2">
@@ -189,7 +220,7 @@ export default function PayrollPage() {
           <VenetianMask className="h-4 w-4" />
           <AlertTitle className="font-headline">
             Análisis de IA para Planilla (
-            {employees?.find(e => e.id === analysisResult.payroll.employeeId)?.nombres}
+            {employees?.find(e => e.id === analysisResult.payrollItem.employeeId)?.nombres}
             )
           </AlertTitle>
           <AlertDescription>{analysisResult.result.explanation}</AlertDescription>
@@ -202,13 +233,32 @@ export default function PayrollPage() {
           <CardDescription>Revise los cálculos y estados de pago de los empleados.</CardDescription>
         </CardHeader>
         <CardContent>
-          <ReusableDataTable
-            columns={payrollColumns}
-            data={enrichedPayrolls}
-            isLoading={isLoadingEmployees}
-            filterColumnId="employeeName"
-            filterPlaceholder="Filtrar por empleado..."
-          />
+          {!isLoading && !payrollDoc && (
+            <div className="flex flex-col items-center justify-center gap-4 rounded-lg border-2 border-dashed border-muted-foreground/30 p-12 text-center">
+              <h3 className="font-headline text-xl font-semibold tracking-tight">
+                No hay datos de planilla para este mes
+              </h3>
+              <p className="max-w-sm text-muted-foreground">
+                Puede cargar la planilla de Noviembre 2025 para empezar.
+              </p>
+              <Button onClick={handleSeedData} disabled={isSeeding || isLoadingEmployees}>
+                {isSeeding ? (
+                  <><UploadCloud className="mr-2 h-4 w-4 animate-spin" />Cargando...</>
+                ) : (
+                  <><UploadCloud className="mr-2 h-4 w-4" />Cargar Planilla de Ejemplo</>
+                )}
+              </Button>
+            </div>
+          )}
+          {(isLoading || payrollDoc) && (
+             <ReusableDataTable
+                columns={payrollColumns}
+                data={enrichedPayrolls}
+                isLoading={isLoading}
+                filterColumnId="employeeName"
+                filterPlaceholder="Filtrar por empleado..."
+             />
+          )}
         </CardContent>
       </Card>
     </div>

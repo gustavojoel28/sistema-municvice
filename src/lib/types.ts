@@ -31,15 +31,19 @@ export type Attendance = {
   status: 'Puntual' | 'Tarde' | 'Falta';
 };
 
-export type Payroll = {
-  id: string; // Firestore document ID
-  employeeId: string; // Firebase Auth UID
-  periodo: string;
+export type PayrollItem = {
+  employeeId: string;
   sueldoBase: number;
   bonificaciones: number;
   descuentos: number;
   neto: number;
   estado: 'Pagado' | 'Pendiente';
+}
+
+export type Payroll = {
+  id: string; // Firestore document ID, format: YYYY-MM
+  periodo: string; // e.g., "Noviembre 2025"
+  items: PayrollItem[];
 };
 
 export type LeaveRequest = {

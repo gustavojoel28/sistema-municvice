@@ -69,7 +69,10 @@ service cloud.firestore {
       allow create: if isSignedIn();
     }
 
-    // TODO: Add rules for Payroll collection later.
-    // match /payrolls/{payrollId} { ... }
+    // Payrolls:
+    // HR and Admin can read, create, and update payrolls.
+    match /payrolls/{payrollId} {
+      allow read, create, update: if isHR();
+    }
   }
 }

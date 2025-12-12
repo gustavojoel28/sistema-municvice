@@ -1,3 +1,4 @@
+
 'use client';
 
 import { ColumnDef } from '@tanstack/react-table';
@@ -14,19 +15,19 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import type { Payroll, Employee } from '@/lib/types';
+import type { Payroll, PayrollItem, Employee } from '@/lib/types';
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { useStore } from '@/store/app-store';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection } from 'firebase/firestore';
+import { collection, doc, updateDoc, Firestore } from 'firebase/firestore';
+import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
-type PayrollWithEmployee = Payroll & { employeeName: string };
+type PayrollItemWithEmployee = PayrollItem & { employeeName: string };
 
 const formatCurrency = (amount: number) =>
   new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' }).format(amount);
 
-const generatePayslipPDF = (payroll: Payroll, employee: Employee) => {
+const generatePayslipPDF = (payrollItem: PayrollItem, employee: Employee, period: string) => {
   const doc = new jsPDF();
   
   // Header
@@ -40,7 +41,7 @@ const generatePayslipPDF = (payroll: Payroll, employee: Employee) => {
   doc.setFontSize(16);
   doc.text('Boleta de Pago', 195, 20, { align: 'right' });
   doc.setFontSize(12);
-  doc.text(`Periodo: ${payroll.periodo}`, 195, 28, { align: 'right' });
+  doc.text(`Periodo: ${period}`, 195, 28, { align: 'right' });
 
   doc.setLineWidth(0.5);
   doc.line(15, 40, 195, 40);
@@ -72,12 +73,12 @@ const generatePayslipPDF = (payroll: Payroll, employee: Employee) => {
     startY: 70,
     head: [['Concepto', 'Ingresos', 'Descuentos']],
     body: [
-      ['Sueldo Básico', formatCurrency(payroll.sueldoBase), ''],
-      ['Bonificaciones', formatCurrency(payroll.bonificaciones), ''],
-      ['Aportes (AFP/ONP)', '', formatCurrency(payroll.descuentos)],
+      ['Sueldo Básico', formatCurrency(payrollItem.sueldoBase), ''],
+      ['Bonificaciones', formatCurrency(payrollItem.bonificaciones), ''],
+      ['Aportes (AFP/ONP)', '', formatCurrency(payrollItem.descuentos)],
     ],
     foot: [
-      [{ content: 'Totales', styles: { fontStyle: 'bold' } }, formatCurrency(payroll.sueldoBase + payroll.bonificaciones), formatCurrency(payroll.descuentos)],
+      [{ content: 'Totales', styles: { fontStyle: 'bold' } }, formatCurrency(payrollItem.sueldoBase + payrollItem.bonificaciones), formatCurrency(payrollItem.descuentos)],
     ],
     theme: 'striped',
     headStyles: { fillColor: [0, 51, 102] }
@@ -88,7 +89,7 @@ const generatePayslipPDF = (payroll: Payroll, employee: Employee) => {
   doc.setFontSize(14);
   doc.setFont('helvetica', 'bold');
   doc.text('Neto a Pagar:', 15, finalY + 15);
-  doc.text(formatCurrency(payroll.neto), 195, finalY + 15, { align: 'right' });
+  doc.text(formatCurrency(payrollItem.neto), 195, finalY + 15, { align: 'right' });
 
   // Footer
   doc.setFontSize(10);
@@ -97,7 +98,7 @@ const generatePayslipPDF = (payroll: Payroll, employee: Employee) => {
   doc.text('Firma Empleador', 35, doc.internal.pageSize.height - 20, { align: 'center'});
   doc.text('Firma Empleado', 165, doc.internal.pageSize.height - 20, { align: 'center'});
 
-  doc.save(`boleta-pago-${employee.apellidos.replace(/\s/g, '_')}-${payroll.periodo.replace(/\s/g, '_')}.pdf`);
+  doc.save(`boleta-pago-${employee.apellidos.replace(/\s/g, '_')}-${period.replace(/\s/g, '_')}.pdf`);
   
   toast({
     title: "✅ Boleta Generada",
@@ -107,20 +108,31 @@ const generatePayslipPDF = (payroll: Payroll, employee: Employee) => {
 
 
 export const getPayrollColumns = (
-  onAnalyze: (payroll: Payroll) => void,
-  analyzingId: string | null
-): ColumnDef<PayrollWithEmployee>[] => {
-  const firestore = useFirestore();
-  const employeesQuery = useMemoFirebase(() => collection(firestore, 'employees'), [firestore]);
+  onAnalyze: (payroll: PayrollItem) => void,
+  analyzingId: string | null,
+  payrollDoc: Payroll | null,
+  firestore: Firestore | null
+): ColumnDef<PayrollItemWithEmployee>[] => {
+  const employeesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'employees') : null, [firestore]);
   const { data: employees } = useCollection<Employee>(employeesQuery);
 
   const getEmployeeInfo = (employeeId: string) => employees?.find((e) => e.id === employeeId);
 
-  const handleStatusChange = (id: string) => {
-    // This function will need to be updated to work with firestore
+  const handleStatusChange = (employeeId: string, newStatus: 'Pagado' | 'Pendiente') => {
+    if (!firestore || !payrollDoc) return;
+    
+    const docRef = doc(firestore, 'payrolls', payrollDoc.id);
+    const updatedItems = payrollDoc.items.map(item => 
+      item.employeeId === employeeId ? { ...item, estado: newStatus } : item
+    );
+
+    const updatedPayroll = { ...payrollDoc, items: updatedItems };
+
+    setDocumentNonBlocking(docRef, updatedPayroll, { merge: true });
+
     toast({
       title: '✅ Pago Registrado',
-      description: 'El estado de la planilla ha sido actualizado a "Pagado".',
+      description: `El estado de la planilla ha sido actualizado a "${newStatus}".`,
     });
   };
 
@@ -139,13 +151,9 @@ export const getPayrollColumns = (
               {employee?.apellidos[0]}
             </AvatarFallback>
           </Avatar>
-          <span className="font-medium">{employee?.nombres} {employee?.apellidos}</span>
+          <span className="font-medium">{row.original.employeeName}</span>
         </div>
       );
-    },
-    accessorFn: (row) => {
-      const employee = getEmployeeInfo(row.employeeId);
-      return `${employee?.nombres} ${employee?.apellidos}`;
     },
   },
   {
@@ -180,9 +188,9 @@ export const getPayrollColumns = (
   {
     id: 'actions',
     cell: ({ row }) => {
-      const payroll = row.original;
-      const employee = getEmployeeInfo(payroll.employeeId);
-      const isAnalyzing = analyzingId === payroll.id;
+      const payrollItem = row.original;
+      const employee = getEmployeeInfo(payrollItem.employeeId);
+      const isAnalyzing = analyzingId === payrollItem.employeeId;
 
       return (
         <div className="text-center">
@@ -195,16 +203,16 @@ export const getPayrollColumns = (
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>Acciones</DropdownMenuLabel>
-              <DropdownMenuItem onClick={() => onAnalyze(payroll)} disabled={isAnalyzing}>
+              <DropdownMenuItem onClick={() => onAnalyze(payrollItem)} disabled={isAnalyzing}>
                  {isAnalyzing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <VenetianMask className="mr-2 h-4 w-4" />}
                  Analizar con IA
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => employee && generatePayslipPDF(payroll, employee)}>
+              <DropdownMenuItem onClick={() => employee && payrollDoc && generatePayslipPDF(payrollItem, employee, payrollDoc.periodo)}>
                 <FileText className="mr-2 h-4 w-4" />
                 Generar Boleta PDF
               </DropdownMenuItem>
-               {payroll.estado === 'Pendiente' && (
-                <DropdownMenuItem onClick={() => handleStatusChange(payroll.id)}>
+               {payrollItem.estado === 'Pendiente' && (
+                <DropdownMenuItem onClick={() => handleStatusChange(payrollItem.employeeId, 'Pagado')}>
                   <CheckCircle className="mr-2 h-4 w-4" />
                   Marcar como Pagado
                 </DropdownMenuItem>

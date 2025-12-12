@@ -2,8 +2,9 @@
 
 import * as React from 'react';
 import { PlusCircle, UploadCloud, Users } from 'lucide-react';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, doc, writeBatch } from 'firebase/firestore';
+import { useCollection, useFirestore, useMemoFirebase, useAuth } from '@/firebase';
+import { collection, doc, getDoc, setDoc, writeBatch } from 'firebase/firestore';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -21,6 +22,7 @@ import { predefinedUsersForSeeding } from '@/lib/data';
 
 export default function EmployeesPage() {
   const firestore = useFirestore();
+  const auth = useAuth();
 
   const employeesQuery = useMemoFirebase(() => collection(firestore, 'employees'), [firestore]);
   const { data: employees, isLoading } = useCollection<Employee>(employeesQuery);
@@ -44,35 +46,57 @@ export default function EmployeesPage() {
   };
 
   const handleSeedData = async () => {
-    if (!firestore) return;
+    if (!firestore || !auth) return;
     setIsSeeding(true);
 
     try {
         const batch = writeBatch(firestore);
+        
+        // Step 1: Create Auth users if they don't exist and create user profiles
+        for (const userInfo of Object.values(predefinedUsersForSeeding)) {
+          try {
+            // This will fail if user exists, which is fine.
+            await createUserWithEmailAndPassword(auth, userInfo.email, 'password');
+          } catch (error: any) {
+             if (error.code !== 'auth/email-already-in-use') {
+                console.error(`Failed to create auth user for ${userInfo.email}:`, error);
+                continue; // Skip this user if auth creation fails for other reasons
+             }
+          }
+          
+          const userDocRef = doc(firestore, 'users', userInfo.uid);
+          const userDocSnap = await getDoc(userDocRef);
+          
+          if (!userDocSnap.exists()) {
+             batch.set(userDocRef, {
+                uid: userInfo.uid,
+                email: userInfo.email,
+                displayName: userInfo.name,
+                role: userInfo.role,
+                avatarUrl: ''
+            });
+          }
+        }
+        
+        // Step 2: Create employee documents
         const employeesCollection = collection(firestore, 'employees');
-
-        // Match predefined users to their employee data
         initialEmployees.forEach((employeeTemplate) => {
-            let docRef;
             let finalId: string;
             
-            // Find if this employee corresponds to a predefined user by DNI
             const predefinedUser = Object.values(predefinedUsersForSeeding).find(
               (user) => user.dni === employeeTemplate.dni
             );
             
             if (predefinedUser) {
-              // If it's a predefined user, use their fixed UID as the document ID
               finalId = predefinedUser.uid;
             } else {
-              // For other employees, generate a new random ID
               finalId = doc(employeesCollection).id;
             }
 
-            docRef = doc(employeesCollection, finalId);
+            const docRef = doc(employeesCollection, finalId);
             
             const finalData: Employee = {
-                id: finalId, // Crucially, the ID inside the document matches the doc ID
+                id: finalId,
                 dni: employeeTemplate.dni,
                 nombres: employeeTemplate.nombres,
                 apellidos: employeeTemplate.apellidos,
@@ -87,23 +111,11 @@ export default function EmployeesPage() {
             batch.set(docRef, finalData);
         });
 
-        // Also seed the /users collection for these predefined users
-        Object.values(predefinedUsersForSeeding).forEach(userInfo => {
-            const userDocRef = doc(firestore, 'users', userInfo.uid);
-            batch.set(userDocRef, {
-                uid: userInfo.uid,
-                email: userInfo.email,
-                displayName: userInfo.name,
-                role: userInfo.role,
-                avatarUrl: ''
-            });
-        });
-
         await batch.commit();
 
         toast({
             title: '✅ Datos Cargados',
-            description: 'Los empleados y perfiles de usuario de ejemplo han sido cargados.',
+            description: 'Los empleados, perfiles y cuentas de autenticación de ejemplo han sido cargados.',
         });
     } catch (error) {
         console.error('Error seeding data:', error);

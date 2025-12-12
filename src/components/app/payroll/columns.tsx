@@ -72,7 +72,8 @@ export const getPayrollColumns = (
   },
   {
     accessorKey: 'neto',
-    header: () => <div className="text-right font-bold">{formatCurrency(row.original.neto)}</div>,
+    header: () => <div className="text-right font-bold">Neto a Pagar</div>,
+    cell: ({ row }) => <div className="text-right font-bold">{formatCurrency(row.original.neto)}</div>,
   },
   {
     accessorKey: 'estado',

@@ -28,8 +28,30 @@ export function LeaveBalance({ userId }: LeaveBalanceProps) {
 
   const currentUser = employees.find(e => e.id === userId);
 
-  if (!currentUser) {
-    return null; // or a loading state
+  if (!isClient || !currentUser) {
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>Cargando balance...</CardTitle>
+            </CardHeader>
+            <CardContent>
+                <div className="space-y-4">
+                    <div className="space-y-2">
+                        <div className="flex justify-between items-center text-sm">
+                            <span className="font-medium">Progreso</span>
+                        </div>
+                        <Progress value={0} />
+                    </div>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                        <div className="flex flex-col items-center justify-center p-4 bg-muted/50 rounded-lg h-28 animate-pulse"></div>
+                        <div className="flex flex-col items-center justify-center p-4 bg-muted/50 rounded-lg h-28 animate-pulse"></div>
+                        <div className="flex flex-col items-center justify-center p-4 bg-muted/50 rounded-lg h-28 animate-pulse"></div>
+                        <div className="flex flex-col items-center justify-center p-4 bg-muted/50 rounded-lg h-28 animate-pulse"></div>
+                    </div>
+                </div>
+            </CardContent>
+        </Card>
+    );
   }
 
   const currentUserRequests = leaveRequests.filter(
@@ -47,16 +69,6 @@ export function LeaveBalance({ userId }: LeaveBalanceProps) {
   const totalDays = currentUser.diasVacaciones;
   const availableDays = totalDays - approvedDays - pendingDays;
   const usedPercentage = totalDays > 0 ? ((approvedDays + pendingDays) / totalDays) * 100 : 0;
-
-  if (!isClient) {
-      return (
-          <Card>
-              <CardHeader>
-                  <CardTitle>Cargando balance...</CardTitle>
-              </CardHeader>
-          </Card>
-      )
-  }
 
   return (
     <Card>

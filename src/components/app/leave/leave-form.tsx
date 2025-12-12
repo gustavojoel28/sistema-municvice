@@ -4,28 +4,28 @@ import * as React from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { format } from 'date-fns';
-import { es } from 'date-fns/locale';
-import { CalendarIcon, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
-import { Calendar } from '@/components/ui/calendar';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/hooks/use-toast';
 import type { LeaveRequest } from '@/lib/types';
-import { cn } from '@/lib/utils';
+import { Input } from '@/components/ui/input';
 
 const formSchema = z.object({
   tipo: z.enum(['Vacaciones', 'Permiso']),
-  fechaInicio: z.date({ required_error: 'La fecha de inicio es requerida.' }),
-  fechaFin: z.date({ required_error: 'La fecha de fin es requerida.' }),
+  fechaInicio: z.string().refine((val) => !isNaN(Date.parse(val)), {
+    message: "La fecha de inicio es requerida.",
+  }),
+  fechaFin: z.string().refine((val) => !isNaN(Date.parse(val)), {
+    message: "La fecha de fin es requerida.",
+  }),
   motivo: z.string().min(10, 'El motivo debe tener al menos 10 caracteres.'),
 }).refine(data => {
     if (data.fechaInicio && data.fechaFin) {
-        return data.fechaFin >= data.fechaInicio;
+        return new Date(data.fechaFin) >= new Date(data.fechaInicio);
     }
     return true;
 }, {
@@ -40,15 +40,14 @@ type LeaveFormProps = {
 
 export function LeaveForm({ onFormSubmit, setFormOpen }: LeaveFormProps) {
   const [isSubmitting, setIsSubmitting] = React.useState(false);
-  const [isStartOpen, setIsStartOpen] = React.useState(false);
-  const [isEndOpen, setIsEndOpen] = React.useState(false);
-
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       tipo: 'Permiso',
       motivo: '',
+      fechaInicio: new Date().toISOString().split('T')[0],
+      fechaFin: new Date().toISOString().split('T')[0],
     },
   });
 
@@ -57,8 +56,8 @@ export function LeaveForm({ onFormSubmit, setFormOpen }: LeaveFormProps) {
     setTimeout(() => {
       onFormSubmit({
         ...values,
-        fechaInicio: values.fechaInicio.toISOString(),
-        fechaFin: values.fechaFin.toISOString(),
+        fechaInicio: new Date(values.fechaInicio).toISOString(),
+        fechaFin: new Date(values.fechaFin).toISOString(),
       });
       setIsSubmitting(false);
       setFormOpen(false);
@@ -96,31 +95,11 @@ export function LeaveForm({ onFormSubmit, setFormOpen }: LeaveFormProps) {
             control={form.control}
             name="fechaInicio"
             render={({ field }) => (
-              <FormItem className="flex flex-col">
+              <FormItem>
                 <FormLabel>Fecha de Inicio</FormLabel>
-                <Popover open={isStartOpen} onOpenChange={setIsStartOpen}>
-                  <PopoverTrigger asChild>
-                    <FormControl>
-                      <Button variant={"outline"} className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
-                        {field.value ? format(field.value, "PPP", { locale: es }) : <span>Seleccione fecha</span>}
-                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                      </Button>
-                    </FormControl>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar
-                      locale={es}
-                      mode="single"
-                      selected={field.value}
-                      onSelect={(date) => {
-                        field.onChange(date);
-                        setIsStartOpen(false);
-                      }}
-                      disabled={(date) => date < new Date(new Date().setHours(0,0,0,0))}
-                      initialFocus
-                    />
-                  </PopoverContent>
-                </Popover>
+                <FormControl>
+                  <Input type="date" {...field} />
+                </FormControl>
                 <FormMessage />
               </FormItem>
             )}
@@ -129,31 +108,11 @@ export function LeaveForm({ onFormSubmit, setFormOpen }: LeaveFormProps) {
             control={form.control}
             name="fechaFin"
             render={({ field }) => (
-              <FormItem className="flex flex-col">
+               <FormItem>
                 <FormLabel>Fecha de Fin</FormLabel>
-                <Popover open={isEndOpen} onOpenChange={setIsEndOpen}>
-                  <PopoverTrigger asChild>
-                    <FormControl>
-                      <Button variant={"outline"} className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
-                        {field.value ? format(field.value, "PPP", { locale: es }) : <span>Seleccione fecha</span>}
-                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                      </Button>
-                    </FormControl>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar
-                      locale={es}
-                      mode="single"
-                      selected={field.value}
-                       onSelect={(date) => {
-                        field.onChange(date);
-                        setIsEndOpen(false);
-                      }}
-                      disabled={(date) => date < (form.getValues('fechaInicio') || new Date(new Date().setHours(0,0,0,0)))}
-                      initialFocus
-                    />
-                  </PopoverContent>
-                </Popover>
+                <FormControl>
+                  <Input type="date" {...field} min={form.watch('fechaInicio')} />
+                </FormControl>
                 <FormMessage />
               </FormItem>
             )}

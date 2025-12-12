@@ -21,7 +21,7 @@ import { Skeleton } from '../ui/skeleton';
 
 const allLinks = [
   { href: '/dashboard', label: 'Panel de Control', icon: LayoutDashboard, roles: ['Admin', 'Coordinador RRHH', 'Jefe de Area', 'Empleado'] },
-  { href: '/dashboard/employees', label: 'Empleados', icon: Users, roles: ['Admin', 'Coordinador RRHH'] },
+  { href: '/dashboard/employees', label: 'Empleados', icon: Users, roles: ['Admin', 'Coordinador RRHH', 'Jefe de Area'] },
   { href: '/dashboard/attendance', label: 'Asistencia', icon: Clock, roles: ['Admin', 'Coordinador RRHH', 'Jefe de Area'] },
   { href: '/dashboard/payroll', label: 'Planilla', icon: Calculator, roles: ['Admin', 'Coordinador RRHH'] },
   { href: '/dashboard/leave', label: 'Licencias', icon: CalendarCheck, roles: ['Admin', 'Coordinador RRHH', 'Jefe de Area', 'Empleado'] },

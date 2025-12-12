@@ -9,7 +9,6 @@ import { useAuthContext } from '@/hooks/use-auth-provider';
 import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { Loader2 } from 'lucide-react';
-import { LeaveBalance } from '@/components/app/leave/leave-balance';
 
 export default function ProfilePage() {
   const { user } = useAuthContext();
@@ -39,8 +38,6 @@ export default function ProfilePage() {
         <p className="text-muted-foreground">Actualiza tu información personal y consulta tus saldos.</p>
       </div>
       
-      <LeaveBalance userId={employeeProfile.id} />
-
       <Card>
         <CardHeader>
           <CardTitle>Editar mis Datos</CardTitle>

@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { toast } from '@/hooks/use-toast';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -18,14 +19,13 @@ export default function LoginPage() {
   const handleLogin = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setIsLoading(true);
+
+    const form = event.currentTarget;
+    const dniInput = form.elements.namedItem('dni') as HTMLInputElement;
+    const dni = dniInput.value;
     
-    // For demo purposes, we'll "log in" as the first employee (Admin role)
-    const adminUser = employees.find(e => e.cargo === 'Jefe de TI'); // Assuming Jefe de TI is an Admin type role
-    
-    // In a real app, you would verify credentials against a backend.
-    // Here we'll just set the user and navigate.
-    // We are mocking Maria Lopez (Coordinador RRHH) as the logged in user
-    const userToLogin = employees.find(e => e.id === 2);
+    // Find user by DNI
+    const userToLogin = employees.find(e => e.dni === dni);
     
     if (userToLogin) {
         const userRoleMap = {
@@ -42,11 +42,21 @@ export default function LoginPage() {
             role: role as any,
             avatar: userToLogin.avatarUrl
         });
-    }
 
-    setTimeout(() => {
-      router.push('/dashboard');
-    }, 1000);
+        setTimeout(() => {
+          router.push('/dashboard');
+        }, 1000);
+
+    } else {
+      setTimeout(() => {
+        toast({
+          variant: "destructive",
+          title: "Error de Autenticación",
+          description: "No se encontró ningún empleado con el DNI proporcionado.",
+        });
+        setIsLoading(false);
+      }, 500);
+    }
   };
 
   return (
@@ -70,8 +80,8 @@ export default function LoginPage() {
           <CardContent>
             <form onSubmit={handleLogin} className="space-y-4">
               <div className="space-y-2 text-left">
-                <Label htmlFor="dni">DNI / Email</Label>
-                <Input id="dni" type="text" placeholder="Su identificador" required defaultValue="72345678" />
+                <Label htmlFor="dni">DNI</Label>
+                <Input id="dni" name="dni" type="text" placeholder="Su número de DNI" required defaultValue="72345678" />
               </div>
               <div className="space-y-2 text-left">
                 <Label htmlFor="password">Contraseña</Label>

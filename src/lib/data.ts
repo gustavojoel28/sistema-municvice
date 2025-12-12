@@ -1,14 +1,14 @@
 import type { Employee, Attendance, Payroll, LeaveRequest } from './types';
 
 export const employees: Employee[] = [
-  { id: 1, dni: '71234567', nombres: 'Juan', apellidos: 'Pérez García', cargo: 'Jefe de TI', area: 'TI', fechaIngreso: '2020-01-15', salario: 5000, estado: 'Activo', avatarUrl: 'https://picsum.photos/seed/1/200/200' },
-  { id: 2, dni: '72345678', nombres: 'Maria', apellidos: 'Lopez Rodriguez', cargo: 'Coordinadora de RRHH', area: 'Administración', fechaIngreso: '2019-03-20', salario: 4500, estado: 'Activo', avatarUrl: 'https://picsum.photos/seed/2/200/200' },
-  { id: 3, dni: '73456789', nombres: 'Carlos', apellidos: 'Gomez Chavez', cargo: 'Analista de Sistemas', area: 'TI', fechaIngreso: '2021-06-01', salario: 3500, estado: 'Activo', avatarUrl: 'https://picsum.photos/seed/3/200/200' },
-  { id: 4, dni: '74567890', nombres: 'Ana', apellidos: 'Martinez Diaz', cargo: 'Asistente Administrativo', area: 'Administración', fechaIngreso: '2022-02-10', salario: 2500, estado: 'Activo', avatarUrl: 'https://picsum.photos/seed/4/200/200' },
-  { id: 5, dni: '75678901', nombres: 'Luis', apellidos: 'Sanchez Vargas', cargo: 'Jefe de Obras', area: 'Obras Públicas', fechaIngreso: '2018-11-05', salario: 6000, estado: 'Activo', avatarUrl: 'https://picsum.photos/seed/5/200/200' },
-  { id: 6, dni: '76789012', nombres: 'Sofia', apellidos: 'Ramirez Torres', cargo: 'Especialista en Logística', area: 'Logística', fechaIngreso: '2023-01-20', salario: 3800, estado: 'Activo', avatarUrl: 'https://picsum.photos/seed/6/200/200' },
-  { id: 7, dni: '77890123', nombres: 'Jorge', apellidos: 'Mendoza Flores', cargo: 'Ingeniero Residente', area: 'Obras Públicas', fechaIngreso: '2021-08-15', salario: 4800, estado: 'Inactivo', avatarUrl: 'https://picsum.photos/seed/7/200/200' },
-  { id: 8, dni: '78901234', nombres: 'Laura', apellidos: 'Castillo Ruiz', cargo: 'Trabajadora Social', area: 'Servicios Sociales', fechaIngreso: '2022-05-30', salario: 3200, estado: 'Licencia', avatarUrl: 'https://picsum.photos/seed/8/200/200' },
+  { id: 1, dni: '71234567', nombres: 'Juan', apellidos: 'Pérez García', cargo: 'Jefe de TI', area: 'TI', fechaIngreso: '2020-01-15', salario: 5000, estado: 'Activo', avatarUrl: '' },
+  { id: 2, dni: '72345678', nombres: 'Maria', apellidos: 'Lopez Rodriguez', cargo: 'Coordinadora de RRHH', area: 'Administración', fechaIngreso: '2019-03-20', salario: 4500, estado: 'Activo', avatarUrl: '' },
+  { id: 3, dni: '73456789', nombres: 'Carlos', apellidos: 'Gomez Chavez', cargo: 'Analista de Sistemas', area: 'TI', fechaIngreso: '2021-06-01', salario: 3500, estado: 'Activo', avatarUrl: '' },
+  { id: 4, dni: '74567890', nombres: 'Ana', apellidos: 'Martinez Diaz', cargo: 'Asistente Administrativo', area: 'Administración', fechaIngreso: '2022-02-10', salario: 2500, estado: 'Activo', avatarUrl: '' },
+  { id: 5, dni: '75678901', nombres: 'Luis', apellidos: 'Sanchez Vargas', cargo: 'Jefe de Obras', area: 'Obras Públicas', fechaIngreso: '2018-11-05', salario: 6000, estado: 'Activo', avatarUrl: '' },
+  { id: 6, dni: '76789012', nombres: 'Sofia', apellidos: 'Ramirez Torres', cargo: 'Especialista en Logística', area: 'Logística', fechaIngreso: '2023-01-20', salario: 3800, estado: 'Activo', avatarUrl: '' },
+  { id: 7, dni: '77890123', nombres: 'Jorge', apellidos: 'Mendoza Flores', cargo: 'Ingeniero Residente', area: 'Obras Públicas', fechaIngreso: '2021-08-15', salario: 4800, estado: 'Inactivo', avatarUrl: '' },
+  { id: 8, dni: '78901234', nombres: 'Laura', apellidos: 'Castillo Ruiz', cargo: 'Trabajadora Social', area: 'Servicios Sociales', fechaIngreso: '2022-05-30', salario: 3200, estado: 'Licencia', avatarUrl: '' },
 ];
 
 export const attendances: Attendance[] = [

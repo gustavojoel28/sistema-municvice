@@ -23,7 +23,7 @@ export default function EmployeesPage() {
     const employeeToAdd: Employee = {
       ...newEmployee,
       id: newId,
-      avatarUrl: `https://picsum.photos/seed/${newId}/200/200`,
+      avatarUrl: '', // No avatar image
     };
     setEmployees(prev => 
       [employeeToAdd, ...prev]

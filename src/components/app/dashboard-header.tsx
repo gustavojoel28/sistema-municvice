@@ -25,7 +25,7 @@ export function DashboardHeader() {
     name: 'Maria Lopez',
     email: 'm.lopez@munivice.gob.pe',
     role: 'Coordinador RRHH',
-    avatarUrl: 'https://picsum.photos/seed/2/200/200',
+    avatarUrl: '',
   };
 
   const handleLogout = () => {
@@ -42,7 +42,7 @@ export function DashboardHeader() {
           <Button variant="ghost" className="relative h-10 w-10 rounded-full">
             <Avatar className="h-10 w-10">
               <AvatarImage src={user.avatarUrl} alt={user.name} />
-              <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
+              <AvatarFallback>{user.name.charAt(0)}L</AvatarFallback>
             </Avatar>
           </Button>
         </DropdownMenuTrigger>

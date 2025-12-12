@@ -14,6 +14,7 @@ export type Employee = {
   area: 'Administración' | 'TI' | 'Logística' | 'Obras Públicas' | 'Servicios Sociales';
   fechaIngreso: string;
   salario: number;
+  diasVacaciones: number;
   estado: 'Activo' | 'Licencia' | 'Inactivo';
   avatarUrl: string;
 };

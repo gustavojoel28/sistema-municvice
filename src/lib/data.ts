@@ -1,14 +1,14 @@
 import type { Employee, Attendance, Payroll, LeaveRequest } from './types';
 
 export const employees: Employee[] = [
-  { id: 1, dni: '71234567', nombres: 'Juan', apellidos: 'Pérez García', cargo: 'Jefe de TI', area: 'TI', fechaIngreso: '2020-01-15T00:00:00.000Z', salario: 5000, estado: 'Activo', avatarUrl: '' },
-  { id: 2, dni: '72345678', nombres: 'Maria', apellidos: 'Lopez Rodriguez', cargo: 'Coordinadora de RRHH', area: 'Administración', fechaIngreso: '2019-03-20T00:00:00.000Z', salario: 4500, estado: 'Activo', avatarUrl: '' },
-  { id: 3, dni: '73456789', nombres: 'Carlos', apellidos: 'Gomez Chavez', cargo: 'Analista de Sistemas', area: 'TI', fechaIngreso: '2021-06-01T00:00:00.000Z', salario: 3500, estado: 'Activo', avatarUrl: '' },
-  { id: 4, dni: '74567890', nombres: 'Ana', apellidos: 'Martinez Diaz', cargo: 'Asistente Administrativo', area: 'Administración', fechaIngreso: '2022-02-10T00:00:00.000Z', salario: 2500, estado: 'Activo', avatarUrl: '' },
-  { id: 5, dni: '75678901', nombres: 'Luis', apellidos: 'Sanchez Vargas', cargo: 'Jefe de Obras', area: 'Obras Públicas', fechaIngreso: '2018-11-05T00:00:00.000Z', salario: 6000, estado: 'Activo', avatarUrl: '' },
-  { id: 6, dni: '76789012', nombres: 'Sofia', apellidos: 'Ramirez Torres', cargo: 'Especialista en Logística', area: 'Logística', fechaIngreso: '2023-01-20T00:00:00.000Z', salario: 3800, estado: 'Activo', avatarUrl: '' },
-  { id: 7, dni: '77890123', nombres: 'Jorge', apellidos: 'Mendoza Flores', cargo: 'Ingeniero Residente', area: 'Obras Públicas', fechaIngreso: '2021-08-15T00:00:00.000Z', salario: 4800, estado: 'Inactivo', avatarUrl: '' },
-  { id: 8, dni: '78901234', nombres: 'Laura', apellidos: 'Castillo Ruiz', cargo: 'Trabajadora Social', area: 'Servicios Sociales', fechaIngreso: '2022-05-30T00:00:00.000Z', salario: 3200, estado: 'Licencia', avatarUrl: '' },
+  { id: 1, dni: '71234567', nombres: 'Juan', apellidos: 'Pérez García', cargo: 'Jefe de TI', area: 'TI', fechaIngreso: '2020-01-15T00:00:00.000Z', salario: 5000, diasVacaciones: 30, estado: 'Activo', avatarUrl: '' },
+  { id: 2, dni: '72345678', nombres: 'Maria', apellidos: 'Lopez Rodriguez', cargo: 'Coordinadora de RRHH', area: 'Administración', fechaIngreso: '2019-03-20T00:00:00.000Z', salario: 4500, diasVacaciones: 30, estado: 'Activo', avatarUrl: '' },
+  { id: 3, dni: '73456789', nombres: 'Carlos', apellidos: 'Gomez Chavez', cargo: 'Analista de Sistemas', area: 'TI', fechaIngreso: '2021-06-01T00:00:00.000Z', salario: 3500, diasVacaciones: 30, estado: 'Activo', avatarUrl: '' },
+  { id: 4, dni: '74567890', nombres: 'Ana', apellidos: 'Martinez Diaz', cargo: 'Asistente Administrativo', area: 'Administración', fechaIngreso: '2022-02-10T00:00:00.000Z', salario: 2500, diasVacaciones: 30, estado: 'Activo', avatarUrl: '' },
+  { id: 5, dni: '75678901', nombres: 'Luis', apellidos: 'Sanchez Vargas', cargo: 'Jefe de Obras', area: 'Obras Públicas', fechaIngreso: '2018-11-05T00:00:00.000Z', salario: 6000, diasVacaciones: 30, estado: 'Activo', avatarUrl: '' },
+  { id: 6, dni: '76789012', nombres: 'Sofia', apellidos: 'Ramirez Torres', cargo: 'Especialista en Logística', area: 'Logística', fechaIngreso: '2023-01-20T00:00:00.000Z', salario: 3800, diasVacaciones: 30, estado: 'Activo', avatarUrl: '' },
+  { id: 7, dni: '77890123', nombres: 'Jorge', apellidos: 'Mendoza Flores', cargo: 'Ingeniero Residente', area: 'Obras Públicas', fechaIngreso: '2021-08-15T00:00:00.000Z', salario: 4800, diasVacaciones: 30, estado: 'Inactivo', avatarUrl: '' },
+  { id: 8, dni: '78901234', nombres: 'Laura', apellidos: 'Castillo Ruiz', cargo: 'Trabajadora Social', area: 'Servicios Sociales', fechaIngreso: '2022-05-30T00:00:00.000Z', salario: 3200, diasVacaciones: 30, estado: 'Licencia', avatarUrl: '' },
 ];
 
 const formatDate = (date: Date) => date.toISOString().split('T')[0];
@@ -188,4 +188,5 @@ export const leaveRequests: LeaveRequest[] = [
   { id: 2, employeeId: 4, tipo: 'Permiso', fechaInicio: '2024-08-01', fechaFin: '2024-08-02', motivo: 'Asuntos personales urgentes', estado: 'Pendiente' },
   { id: 3, employeeId: 1, tipo: 'Vacaciones', fechaInicio: '2024-09-01', fechaFin: '2024-09-07', motivo: 'Descanso médico', estado: 'Rechazado' },
   { id: 4, employeeId: 1, tipo: 'Permiso', fechaInicio: '2024-08-05', fechaFin: '2024-08-05', motivo: 'Cita médica', estado: 'Pendiente' },
+  { id: 5, employeeId: 2, tipo: 'Vacaciones', fechaInicio: '2024-07-20', fechaFin: '2024-07-25', motivo: 'Vacaciones de verano', estado: 'Aprobado' },
 ];

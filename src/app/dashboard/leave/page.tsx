@@ -8,6 +8,7 @@ import { LeaveTabs } from '@/components/app/leave/leave-tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { LeaveForm } from '@/components/app/leave/leave-form';
 import type { LeaveRequest } from '@/lib/types';
+import { LeaveBalance } from '@/components/app/leave/leave-balance';
 
 
 export default function LeavePage() {
@@ -25,6 +26,8 @@ export default function LeavePage() {
 
   // Mocked role, in a real app this would come from an auth context
   const userRole = 'Coordinador RRHH';
+  // Mocked current user id
+  const currentUserId = 2;
 
   return (
     <div className="space-y-6">
@@ -50,6 +53,8 @@ export default function LeavePage() {
           </Dialog>
         )}
       </div>
+
+      <LeaveBalance userId={currentUserId} />
       
       <LeaveTabs userRole={userRole} />
     </div>

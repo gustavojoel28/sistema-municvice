@@ -61,8 +61,16 @@ service cloud.firestore {
       allow delete: if isOwner(resource.data.employeeId) && resource.data.estado == 'Pendiente';
     }
 
-    // TODO: Add rules for Attendance and Payroll collections later.
-    // match /attendances/{attendanceId} { ... }
+    // Attendances: 
+    // Employees can read their own attendance. Area managers can read all.
+    // Any signed in user can create an attendance record (for seeding/testing).
+    match /attendances/{attendanceId} {
+      allow read: if isOwner(resource.data.employeeId) || isAreaManager();
+      allow list: if isAreaManager();
+      allow create: if isSignedIn();
+    }
+
+    // TODO: Add rules for Payroll collection later.
     // match /payrolls/{payrollId} { ... }
   }
 }

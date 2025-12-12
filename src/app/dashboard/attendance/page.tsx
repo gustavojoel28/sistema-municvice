@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ReusableDataTable } from '@/components/app/reusable-data-table';
 import { columns } from '@/components/app/attendance/columns';
-import { attendances as allAttendances } from '@/lib/data';
+import { attendances as allAttendances, employees } from '@/lib/data';
 import { Input } from '@/components/ui/input';
 import { toast } from '@/hooks/use-toast';
 import type { Attendance } from '@/lib/types';
@@ -54,6 +54,45 @@ export default function AttendancePage() {
   
   const formattedDateForInput = date ? format(date, 'yyyy-MM-dd') : '';
 
+  const handleExport = () => {
+    if (filteredAttendances.length === 0) {
+      toast({
+        variant: "destructive",
+        title: "No hay datos para exportar",
+        description: "Seleccione una fecha que contenga registros de asistencia.",
+      });
+      return;
+    }
+
+    const headers = ["Empleado", "DNI", "Fecha", "Entrada", "Salida", "Estado"];
+    const csvContent = [
+      headers.join(','),
+      ...filteredAttendances.map(item => {
+        const employee = employees.find(e => e.id === item.employeeId);
+        return [
+          `"${employee?.nombres} ${employee?.apellidos}"`,
+          employee?.dni,
+          item.date,
+          item.checkIn || 'N/A',
+          item.checkOut || 'N/A',
+          item.status,
+        ].join(',');
+      })
+    ].join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    if (link.href) {
+      URL.revokeObjectURL(link.href);
+    }
+    const url = URL.createObjectURL(blob);
+    link.href = url;
+    link.setAttribute('download', `asistencia_${formattedDateForInput}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -69,7 +108,7 @@ export default function AttendancePage() {
               onChange={handleDateChange}
               className="w-auto"
             />
-            <Button variant="outline">
+            <Button variant="outline" onClick={handleExport}>
               <Download className="mr-2 h-4 w-4" />
               Exportar
             </Button>

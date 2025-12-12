@@ -45,39 +45,52 @@ export default function EmployeesPage() {
   const handleSeedData = async () => {
     if (!firestore) return;
     setIsSeeding(true);
-
+  
     try {
       const batch = writeBatch(firestore);
       const employeesCollection = collection(firestore, 'employees');
+  
+      const userMappings: { [key: string]: string } = {
+        'admin@munivice.gob.pe': 'aD1m2I3n4S5t6R7a8T9o0r',
+        'rrhh@munivice.gob.pe': 'uF9O1E3j4bH2gS7k8L9P0Q',
+        'jefe.ti@munivice.gob.pe': 'f6sXLJwqYVZ7NjCuJvyCXGX5qAl1',
+        'empleado@munivice.gob.pe': 'eM7pL8o9Y0a1b2c3D4e5',
+      };
       
-      initialEmployees.forEach((employee) => {
-        // We use the predefined user UIDs for the first few employees to link them correctly
-        let docId;
-        if (employee.id === 1) docId = 'f6sXLJwqYVZ7NjCuJvyCXGX5qAl1'; // jefe.ti@
-        else if (employee.id === 2) docId = 'uF9O1E3j4bH2gS7k8L9P0Q'; // rrhh@
-        else if (employee.id === 'admin') docId = 'aD1m2I3n4S5t6R7a8T9o0r'; // admin@
-        else docId = doc(employeesCollection).id;
+      const predefinedUserIds = Object.values(userMappings);
+
+      initialEmployees.forEach((employeeTemplate) => {
+        let docRef;
+        // Check if the template ID matches one of the predefined users' special IDs
+        if (employeeTemplate.id === 1) { // Juan Pérez -> jefe.ti
+          docRef = doc(employeesCollection, userMappings['jefe.ti@munivice.gob.pe']);
+        } else if (employeeTemplate.id === 2) { // Maria Lopez -> rrhh
+          docRef = doc(employeesCollection, userMappings['rrhh@munivice.gob.pe']);
+        } else if (employeeTemplate.id === 'admin') { // Special case for an admin user not in the list
+          docRef = doc(employeesCollection, userMappings['admin@munivice.gob.pe']);
+        }
+        else {
+          docRef = doc(employeesCollection); // Create a new doc with a random ID
+        }
         
-        const docRef = doc(employeesCollection, docId);
-        
-        const dataToSubmit: Omit<Employee, 'id'> = {
-            dni: employee.dni,
-            nombres: employee.nombres,
-            apellidos: employee.apellidos,
-            cargo: employee.cargo,
-            area: employee.area,
-            fechaIngreso: employee.fechaIngreso,
-            salario: employee.salario,
-            diasVacaciones: employee.diasVacaciones,
-            estado: employee.estado,
-            avatarUrl: employee.avatarUrl
+        const finalData: Employee = {
+            id: docRef.id, // Use the reference's ID
+            dni: employeeTemplate.dni,
+            nombres: employeeTemplate.nombres,
+            apellidos: employeeTemplate.apellidos,
+            cargo: employeeTemplate.cargo,
+            area: employeeTemplate.area,
+            fechaIngreso: employeeTemplate.fechaIngreso,
+            salario: employeeTemplate.salario,
+            diasVacaciones: employeeTemplate.diasVacaciones,
+            estado: employeeTemplate.estado,
+            avatarUrl: employeeTemplate.avatarUrl
         };
-        const finalData = { id: docId, ...dataToSubmit };
         batch.set(docRef, finalData);
       });
-
+  
       await batch.commit();
-
+  
       toast({
         title: '✅ Datos Cargados',
         description: 'Los empleados de ejemplo han sido cargados en Firestore.',

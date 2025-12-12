@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmployeeForm } from '@/components/app/employees/employee-form';
 import type { Employee } from '@/lib/types';
@@ -8,6 +9,7 @@ import { employees } from '@/lib/data';
 import { toast } from '@/hooks/use-toast';
 
 export default function ProfilePage() {
+  const router = useRouter();
   // Mocking the current user. In a real app, this would come from an auth context.
   // We'll use the employee with ID 2 (Maria Lopez) as the current user.
   const [currentUser, setCurrentUser] = React.useState<Employee | undefined>(() => employees.find(e => e.id === 2));
@@ -20,6 +22,8 @@ export default function ProfilePage() {
       title: '✅ Perfil Actualizado',
       description: 'Tus datos han sido actualizados correctamente.',
     });
+    // Redirect to the dashboard after saving
+    router.push('/dashboard');
   };
 
   const onFormSubmit = (data: Omit<Employee, 'id'> | Employee) => {

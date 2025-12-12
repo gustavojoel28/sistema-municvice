@@ -19,6 +19,7 @@ export type Employee = {
   diasVacaciones: number;
   estado: 'Activo' | 'Licencia' | 'Inactivo';
   avatarUrl: string;
+  telefono?: string;
 };
 
 export type Attendance = {

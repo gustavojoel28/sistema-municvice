@@ -1,14 +1,18 @@
 'use client';
 
+import * as React from 'react';
 import { useAuthContext } from '@/hooks/use-auth-provider';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { AlertCircle, Building, Mail, Phone, User as UserIcon } from 'lucide-react';
+import { AlertCircle, Building, Mail, Phone, User as UserIcon, Edit } from 'lucide-react';
 import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import type { Employee } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { EditProfileForm } from '@/components/app/profile/edit-profile-form';
 
 const ProfileLoader = () => (
     <div className="space-y-6">
@@ -46,6 +50,7 @@ const ProfileLoader = () => (
 export default function ProfilePage() {
   const { user } = useAuthContext();
   const firestore = useFirestore();
+  const [isFormOpen, setIsFormOpen] = React.useState(false);
 
   const employeeRef = useMemoFirebase(() => {
     if (!user?.uid) return null;
@@ -70,7 +75,7 @@ export default function ProfilePage() {
     );
   }
   
-  const { nombres, apellidos, cargo, area, email, avatarUrl } = employee;
+  const { nombres, apellidos, cargo, area, telefono, avatarUrl } = employee;
   const userInitials = `${nombres?.[0] ?? ''}${apellidos?.[0] ?? ''}`;
 
   return (
@@ -80,7 +85,7 @@ export default function ProfilePage() {
                 <AvatarImage src={avatarUrl} alt={`${nombres} ${apellidos}`} />
                 <AvatarFallback className="text-4xl">{userInitials}</AvatarFallback>
             </Avatar>
-            <div className="space-y-1 text-center md:text-left">
+            <div className="flex-1 space-y-1 text-center md:text-left">
                 <h1 className="font-headline text-4xl font-bold">{nombres} {apellidos}</h1>
                 <p className="text-xl text-muted-foreground">{cargo}</p>
                 <div className="flex items-center justify-center gap-2 pt-1 text-sm text-muted-foreground md:justify-start">
@@ -88,6 +93,20 @@ export default function ProfilePage() {
                     <span>{area}</span>
                 </div>
             </div>
+             <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
+                <DialogTrigger asChild>
+                    <Button variant="outline">
+                        <Edit className="mr-2 h-4 w-4" />
+                        Editar Perfil
+                    </Button>
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-[525px]">
+                    <DialogHeader>
+                        <DialogTitle className="font-headline">Editar Mi Perfil</DialogTitle>
+                    </DialogHeader>
+                    <EditProfileForm setFormOpen={setIsFormOpen} employee={employee} />
+                </DialogContent>
+            </Dialog>
         </div>
 
         <Card>
@@ -112,7 +131,7 @@ export default function ProfilePage() {
                         </div>
                         <div>
                             <p className="text-sm text-muted-foreground">Teléfono</p>
-                            <p className="font-medium">No registrado</p>
+                            <p className="font-medium">{telefono || 'No registrado'}</p>
                         </div>
                     </div>
                     <div className="flex items-center gap-4">

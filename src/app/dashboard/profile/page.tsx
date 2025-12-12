@@ -11,21 +11,17 @@ import { LeaveBalance } from '@/components/app/leave/leave-balance';
 
 export default function ProfilePage() {
   const router = useRouter();
-  const { employees, updateEmployee } = useStore(state => ({ 
+  const { employees, currentUser, updateEmployee } = useStore(state => ({ 
     employees: state.employees, 
+    currentUser: state.currentUser,
     updateEmployee: state.updateEmployee 
   }));
 
-  // Mocking the current user. In a real app, this would come from an auth context.
-  // We'll use the employee with ID 2 (Maria Lopez) as the current user.
-  const [currentUser, setCurrentUser] = React.useState<Employee | undefined>(undefined);
   const [isClient, setIsClient] = React.useState(false);
 
   React.useEffect(() => {
     setIsClient(true);
-    const userFromStore = employees.find(e => e.id === 2);
-    setCurrentUser(userFromStore);
-  }, [employees]);
+  }, []);
 
 
   const handleUpdateProfile = (updatedProfile: Employee) => {
@@ -45,6 +41,12 @@ export default function ProfilePage() {
   if (!isClient || !currentUser) {
     return <div>Cargando perfil...</div>
   }
+  
+  const employeeProfile = employees.find(e => e.id === currentUser.id);
+  
+  if (!employeeProfile) {
+    return <div>No se encontró el perfil del empleado.</div>
+  }
 
   return (
     <div className="space-y-6">
@@ -52,8 +54,6 @@ export default function ProfilePage() {
         <h1 className="font-headline text-3xl font-bold tracking-tight">Mi Perfil</h1>
         <p className="text-muted-foreground">Actualiza tu información personal y consulta tus saldos.</p>
       </div>
-
-      <LeaveBalance userId={currentUser.id} />
 
       <Card>
         <CardHeader>
@@ -63,7 +63,7 @@ export default function ProfilePage() {
         <CardContent>
           <div className="max-w-2xl">
              <EmployeeForm
-                employee={currentUser}
+                employee={employeeProfile}
                 onFormSubmit={onFormSubmit}
                 setFormOpen={() => {}} // We don't need to control a dialog here
              />

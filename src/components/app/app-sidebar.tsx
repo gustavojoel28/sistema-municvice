@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Briefcase, Calculator, CalendarCheck, Clock, LayoutDashboard, Users } from 'lucide-react';
+import { Briefcase, Calculator, CalendarCheck, Clock, LayoutDashboard, User, Users } from 'lucide-react';
 
 import {
   Sidebar,
@@ -21,6 +21,7 @@ const links = [
   { href: '/dashboard/attendance', label: 'Asistencia', icon: Clock },
   { href: '/dashboard/payroll', label: 'Planilla', icon: Calculator },
   { href: '/dashboard/leave', label: 'Licencias', icon: CalendarCheck },
+  { href: '/dashboard/profile', label: 'Mi Perfil', icon: User },
 ];
 
 export function AppSidebar() {

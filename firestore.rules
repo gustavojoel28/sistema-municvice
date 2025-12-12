@@ -31,16 +31,14 @@ service cloud.firestore {
        return isSignedIn() && (userRole == 'Admin' || userRole == 'Coordinador RRHH' || userRole == 'Jefe de Area');
     }
 
-    // User Profile: Everyone can read their own profile. Admins can read anyone's.
-    // Users can create/update their own profile.
+    // User Profile: Everyone can read/update their own profile. Area Managers can get anyone's.
     match /users/{userId} {
       allow read, update, create: if isOwner(userId);
       allow get: if isAreaManager();
     }
 
     // Employees Collection: Area Managers can read the list.
-    // Any signed-in user can seed initial data (create). HR/Admin can update/delete.
-    // An individual employee can read their own detailed employee document.
+    // Any signed-in user can seed initial data (create). Users can update their own doc. HR/Admin can update/delete.
     match /employees/{employeeId} {
       allow get: if isOwner(employeeId);
       allow list: if isAreaManager();

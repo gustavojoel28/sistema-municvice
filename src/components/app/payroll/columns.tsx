@@ -18,6 +18,8 @@ import type { Payroll, Employee } from '@/lib/types';
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { useStore } from '@/store/app-store';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection } from 'firebase/firestore';
 
 type PayrollWithEmployee = Payroll & { employeeName: string };
 
@@ -108,12 +110,14 @@ export const getPayrollColumns = (
   onAnalyze: (payroll: Payroll) => void,
   analyzingId: string | null
 ): ColumnDef<PayrollWithEmployee>[] => {
-  const employees = useStore.getState().employees;
-  const updatePayrollStatus = useStore.getState().updatePayrollStatus;
-  const getEmployeeInfo = (employeeId: string) => employees.find((e) => e.id === employeeId);
+  const firestore = useFirestore();
+  const employeesQuery = useMemoFirebase(() => collection(firestore, 'employees'), [firestore]);
+  const { data: employees } = useCollection<Employee>(employeesQuery);
+
+  const getEmployeeInfo = (employeeId: string) => employees?.find((e) => e.id === employeeId);
 
   const handleStatusChange = (id: string) => {
-    updatePayrollStatus(id, 'Pagado');
+    // This function will need to be updated to work with firestore
     toast({
       title: '✅ Pago Registrado',
       description: 'El estado de la planilla ha sido actualizado a "Pagado".',

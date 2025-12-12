@@ -16,6 +16,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { toast } from '@/hooks/use-toast';
 import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { employees as initialEmployees } from '@/lib/data';
+import { predefinedUsersForSeeding } from '@/lib/data';
 
 
 export default function EmployeesPage() {
@@ -45,66 +46,74 @@ export default function EmployeesPage() {
   const handleSeedData = async () => {
     if (!firestore) return;
     setIsSeeding(true);
-  
+
     try {
-      const batch = writeBatch(firestore);
-      const employeesCollection = collection(firestore, 'employees');
-  
-      // Define fixed, predictable UIDs for our special users
-      const userMappings: { [email: string]: string } = {
-        'admin@munivice.gob.pe': 'admin_user_id_001',
-        'rrhh@munivice.gob.pe': 'rrhh_user_id_001',
-        'jefe.ti@munivice.gob.pe': 'jefeti_user_id_001',
-        'empleado@munivice.gob.pe': 'empleado_user_id_001',
-      };
-      
-      initialEmployees.forEach((employeeTemplate) => {
-        let docRef;
-        let finalId: string;
-        
-        // Match template to a predefined user to assign a fixed ID
-        if (employeeTemplate.dni === '71234567') { // Juan Pérez -> jefe.ti
-          finalId = userMappings['jefe.ti@munivice.gob.pe'];
-        } else if (employeeTemplate.dni === '72345678') { // Maria Lopez -> rrhh
-          finalId = userMappings['rrhh@munivice.gob.pe'];
-        } else {
-           // For other employees, generate a new random ID
-          finalId = doc(employeesCollection).id;
-        }
-        
-        docRef = doc(employeesCollection, finalId);
-        
-        const finalData: Employee = {
-            id: finalId, // Ensure the ID inside the document matches the doc ID
-            dni: employeeTemplate.dni,
-            nombres: employeeTemplate.nombres,
-            apellidos: employeeTemplate.apellidos,
-            cargo: employeeTemplate.cargo,
-            area: employeeTemplate.area,
-            fechaIngreso: employeeTemplate.fechaIngreso,
-            salario: employeeTemplate.salario,
-            diasVacaciones: employeeTemplate.diasVacaciones,
-            estado: employeeTemplate.estado,
-            avatarUrl: employeeTemplate.avatarUrl
-        };
-        batch.set(docRef, finalData);
-      });
-  
-      await batch.commit();
-  
-      toast({
-        title: '✅ Datos Cargados',
-        description: 'Los empleados de ejemplo han sido cargados en Firestore.',
-      });
+        const batch = writeBatch(firestore);
+        const employeesCollection = collection(firestore, 'employees');
+
+        // Match predefined users to their employee data
+        initialEmployees.forEach((employeeTemplate) => {
+            let docRef;
+            let finalId: string;
+            
+            // Find if this employee corresponds to a predefined user by DNI
+            const predefinedUser = Object.values(predefinedUsersForSeeding).find(
+              (user) => user.dni === employeeTemplate.dni
+            );
+            
+            if (predefinedUser) {
+              // If it's a predefined user, use their fixed UID as the document ID
+              finalId = predefinedUser.uid;
+            } else {
+              // For other employees, generate a new random ID
+              finalId = doc(employeesCollection).id;
+            }
+
+            docRef = doc(employeesCollection, finalId);
+            
+            const finalData: Employee = {
+                id: finalId, // Crucially, the ID inside the document matches the doc ID
+                dni: employeeTemplate.dni,
+                nombres: employeeTemplate.nombres,
+                apellidos: employeeTemplate.apellidos,
+                cargo: employeeTemplate.cargo,
+                area: employeeTemplate.area,
+                fechaIngreso: employeeTemplate.fechaIngreso,
+                salario: employeeTemplate.salario,
+                diasVacaciones: employeeTemplate.diasVacaciones,
+                estado: employeeTemplate.estado,
+                avatarUrl: employeeTemplate.avatarUrl
+            };
+            batch.set(docRef, finalData);
+        });
+
+        // Also seed the /users collection for these predefined users
+        Object.values(predefinedUsersForSeeding).forEach(userInfo => {
+            const userDocRef = doc(firestore, 'users', userInfo.uid);
+            batch.set(userDocRef, {
+                uid: userInfo.uid,
+                email: userInfo.email,
+                displayName: userInfo.name,
+                role: userInfo.role,
+                avatarUrl: ''
+            });
+        });
+
+        await batch.commit();
+
+        toast({
+            title: '✅ Datos Cargados',
+            description: 'Los empleados y perfiles de usuario de ejemplo han sido cargados.',
+        });
     } catch (error) {
-      console.error('Error seeding data:', error);
-      toast({
-        variant: 'destructive',
-        title: 'Error',
-        description: 'No se pudieron cargar los datos de ejemplo.',
-      });
+        console.error('Error seeding data:', error);
+        toast({
+            variant: 'destructive',
+            title: 'Error',
+            description: 'No se pudieron cargar los datos de ejemplo.',
+        });
     } finally {
-      setIsSeeding(false);
+        setIsSeeding(false);
     }
   };
   

@@ -9,26 +9,46 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ReusableDataTable } from '@/components/app/reusable-data-table';
 import { columns } from '@/components/app/attendance/columns';
-import { attendances } from '@/lib/data';
+import { attendances as allAttendances } from '@/lib/data';
 import { Input } from '@/components/ui/input';
+import { toast } from '@/hooks/use-toast';
+import type { Attendance } from '@/lib/types';
 
 export default function AttendancePage() {
-  const [date, setDate] = React.useState<Date | undefined>(new Date());
+  const [date, setDate] = React.useState<Date>(new Date());
+  const [filteredAttendances, setFilteredAttendances] = React.useState<Attendance[]>([]);
   const [isClient, setIsClient] = React.useState(false);
 
   React.useEffect(() => {
     setIsClient(true);
   }, []);
 
+  React.useEffect(() => {
+    if (date) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      if (date > today) {
+        toast({
+          variant: "destructive",
+          title: "Fecha no válida",
+          description: "No se puede visualizar la asistencia de días futuros.",
+        });
+        setFilteredAttendances([]);
+      } else {
+        const formattedDate = format(date, 'yyyy-MM-dd');
+        const dataForDate = allAttendances.filter(a => a.date === formattedDate);
+        setFilteredAttendances(dataForDate);
+      }
+    }
+  }, [date]);
+
   const handleDateChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const dateValue = event.target.valueAsDate;
     if (dateValue) {
-      // Correct for timezone offset
       const timezoneOffset = dateValue.getTimezoneOffset() * 60000;
       const adjustedDate = new Date(dateValue.getTime() + timezoneOffset);
       setDate(adjustedDate);
-    } else {
-      setDate(undefined);
     }
   };
   
@@ -71,7 +91,7 @@ export default function AttendancePage() {
         <CardContent>
           <ReusableDataTable
             columns={columns}
-            data={attendances}
+            data={filteredAttendances}
             filterColumnId="employeeName"
             filterPlaceholder="Filtrar por empleado..."
           />

@@ -23,7 +23,12 @@ const formSchema = z.object({
   fechaInicio: z.date({ required_error: 'La fecha de inicio es requerida.' }),
   fechaFin: z.date({ required_error: 'La fecha de fin es requerida.' }),
   motivo: z.string().min(10, 'El motivo debe tener al menos 10 caracteres.'),
-}).refine(data => data.fechaFin >= data.fechaInicio, {
+}).refine(data => {
+    if (data.fechaInicio && data.fechaFin) {
+        return data.fechaFin >= data.fechaInicio;
+    }
+    return true;
+}, {
   message: 'La fecha de fin no puede ser anterior a la fecha de inicio.',
   path: ['fechaFin'],
 });
@@ -35,6 +40,9 @@ type LeaveFormProps = {
 
 export function LeaveForm({ onFormSubmit, setFormOpen }: LeaveFormProps) {
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [isStartOpen, setIsStartOpen] = React.useState(false);
+  const [isEndOpen, setIsEndOpen] = React.useState(false);
+
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -90,7 +98,7 @@ export function LeaveForm({ onFormSubmit, setFormOpen }: LeaveFormProps) {
             render={({ field }) => (
               <FormItem className="flex flex-col">
                 <FormLabel>Fecha de Inicio</FormLabel>
-                <Popover>
+                <Popover open={isStartOpen} onOpenChange={setIsStartOpen}>
                   <PopoverTrigger asChild>
                     <FormControl>
                       <Button variant={"outline"} className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
@@ -104,7 +112,10 @@ export function LeaveForm({ onFormSubmit, setFormOpen }: LeaveFormProps) {
                       locale={es}
                       mode="single"
                       selected={field.value}
-                      onSelect={field.onChange}
+                      onSelect={(date) => {
+                        field.onChange(date);
+                        setIsStartOpen(false);
+                      }}
                       disabled={(date) => date < new Date(new Date().setHours(0,0,0,0))}
                       initialFocus
                     />
@@ -120,7 +131,7 @@ export function LeaveForm({ onFormSubmit, setFormOpen }: LeaveFormProps) {
             render={({ field }) => (
               <FormItem className="flex flex-col">
                 <FormLabel>Fecha de Fin</FormLabel>
-                <Popover>
+                <Popover open={isEndOpen} onOpenChange={setIsEndOpen}>
                   <PopoverTrigger asChild>
                     <FormControl>
                       <Button variant={"outline"} className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
@@ -134,7 +145,10 @@ export function LeaveForm({ onFormSubmit, setFormOpen }: LeaveFormProps) {
                       locale={es}
                       mode="single"
                       selected={field.value}
-                      onSelect={field.onChange}
+                       onSelect={(date) => {
+                        field.onChange(date);
+                        setIsEndOpen(false);
+                      }}
                       disabled={(date) => date < (form.getValues('fechaInicio') || new Date(new Date().setHours(0,0,0,0)))}
                       initialFocus
                     />

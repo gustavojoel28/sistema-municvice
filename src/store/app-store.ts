@@ -12,6 +12,7 @@ interface AppState {
   deleteEmployee: (employeeId: number) => void;
   setLeaveRequests: (requests: LeaveRequest[]) => void;
   addLeaveRequest: (request: Omit<LeaveRequest, 'id'>) => void;
+  updateLeaveRequestStatus: (id: number, status: 'Aprobado' | 'Rechazado') => void;
 }
 
 export const useStore = create<AppState>((set, get) => ({
@@ -39,6 +40,10 @@ export const useStore = create<AppState>((set, get) => ({
   addLeaveRequest: (request) => set(state => {
     const newId = state.leaveRequests.reduce((maxId, req) => Math.max(req.id, maxId), 0) + 1;
     const newRequest = { ...request, id: newId };
-    return { leaveRequests: [...state.leaveRequests, newRequest] };
+    return { leaveRequests: [newRequest, ...state.leaveRequests] };
   }),
+
+  updateLeaveRequestStatus: (id, status) => set(state => ({
+    leaveRequests: state.leaveRequests.map(req => req.id === id ? { ...req, estado: status } : req)
+  })),
 }));

@@ -11,8 +11,6 @@ import type { LeaveRequest } from '@/lib/types';
 
 
 export default function LeavePage() {
-  const leaveRequests = useStore(state => state.leaveRequests);
-  const setLeaveRequests = useStore(state => state.setLeaveRequests);
   const addLeaveRequest = useStore(state => state.addLeaveRequest);
 
   const [isFormOpen, setIsFormOpen] = React.useState(false);
@@ -53,7 +51,7 @@ export default function LeavePage() {
         )}
       </div>
       
-      <LeaveTabs leaveRequests={leaveRequests} setLeaveRequests={setLeaveRequests} userRole={userRole} />
+      <LeaveTabs userRole={userRole} />
     </div>
   );
 }

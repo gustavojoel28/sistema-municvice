@@ -1,22 +1,21 @@
 'use client';
 
 import * as React from 'react';
-import type { Dispatch, SetStateAction } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ReusableDataTable } from '@/components/app/reusable-data-table';
 import { getLeaveColumns } from '@/components/app/leave/columns';
 import type { LeaveRequest, User } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
+import { useStore } from '@/store/app-store';
 
 interface LeaveTabsProps {
-  leaveRequests: LeaveRequest[];
-  setLeaveRequests: Dispatch<SetStateAction<LeaveRequest[]>>;
   userRole: User['role'];
 }
 
-export function LeaveTabs({ leaveRequests, setLeaveRequests, userRole }: LeaveTabsProps) {
-  const columns = getLeaveColumns(userRole, setLeaveRequests);
+export function LeaveTabs({ userRole }: LeaveTabsProps) {
+  const leaveRequests = useStore(state => state.leaveRequests);
+  const columns = getLeaveColumns(userRole);
 
   const filteredData = (status: LeaveRequest['estado']) =>
     leaveRequests.filter((req) => req.estado === status);

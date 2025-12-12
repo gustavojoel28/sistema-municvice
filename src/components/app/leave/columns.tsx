@@ -10,7 +10,6 @@ import { Button } from '@/components/ui/button';
 import type { LeaveRequest, User } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { toast } from '@/hooks/use-toast';
-import type { Dispatch, SetStateAction } from 'react';
 import { useStore } from '@/store/app-store';
 
 type LeaveWithEmployee = LeaveRequest & { employeeName: string };
@@ -27,20 +26,18 @@ const parseDateString = (dateString: string) => {
 
 
 export const getLeaveColumns = (
-  userRole: User['role'],
-  setLeaveRequests: (requests: LeaveRequest[]) => void
+  userRole: User['role']
 ): ColumnDef<LeaveWithEmployee>[] => {
 
   const employees = useStore.getState().employees;
+  const updateLeaveRequestStatus = useStore.getState().updateLeaveRequestStatus;
   const getEmployeeInfo = (employeeId: number) => employees.find((e) => e.id === employeeId);
 
   const handleStatusChange = (
     id: number,
     newStatus: 'Aprobado' | 'Rechazado'
   ) => {
-    const currentRequests = useStore.getState().leaveRequests;
-    const updatedRequests = currentRequests.map(req => req.id === id ? { ...req, estado: newStatus } : req)
-    setLeaveRequests(updatedRequests);
+    updateLeaveRequestStatus(id, newStatus);
     toast({
       title: `✅ Solicitud ${newStatus.toLowerCase()}`,
       description: `La solicitud ha sido marcada como ${newStatus.toLowerCase()}.`

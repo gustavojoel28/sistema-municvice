@@ -25,7 +25,6 @@ const allLinks = [
   { href: '/dashboard/attendance', label: 'Asistencia', icon: Clock, roles: ['Admin', 'Coordinador RRHH', 'Jefe de Area'] },
   { href: '/dashboard/payroll', label: 'Planilla', icon: Calculator, roles: ['Admin', 'Coordinador RRHH'] },
   { href: '/dashboard/leave', label: 'Licencias', icon: CalendarCheck, roles: ['Admin', 'Coordinador RRHH', 'Jefe de Area', 'Empleado'] },
-  { href: '/dashboard/profile', label: 'Mi Perfil', icon: User, roles: ['Admin', 'Coordinador RRHH', 'Jefe de Area', 'Empleado'] },
 ];
 
 export function AppSidebar() {

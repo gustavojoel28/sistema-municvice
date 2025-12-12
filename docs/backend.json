@@ -46,6 +46,19 @@
         "estado": { "type": "string", "enum": ["Pendiente", "Aprobado", "Rechazado"] }
       },
       "required": ["employeeId", "tipo", "fechaInicio", "fechaFin", "motivo", "estado"]
+    },
+     "Attendance": {
+      "title": "Attendance",
+      "type": "object",
+      "description": "Represents an employee's daily attendance record.",
+      "properties": {
+        "employeeId": { "type": "string", "description": "UID of the employee." },
+        "date": { "type": "string", "format": "date", "description": "The date of the record (YYYY-MM-DD)." },
+        "checkIn": { "type": ["string", "null"], "format": "time", "description": "Check-in time (HH:MM)." },
+        "checkOut": { "type": ["string", "null"], "format": "time", "description": "Check-out time (HH:MM)." },
+        "status": { "type": "string", "enum": ["Puntual", "Tarde", "Falta"], "description": "The attendance status." }
+      },
+      "required": ["employeeId", "date", "status"]
     }
   },
   "auth": {
@@ -75,6 +88,14 @@
           "entityName": "LeaveRequest",
           "schema": { "$ref": "#/entities/LeaveRequest" },
           "description": "A flat collection of all leave requests from all employees. Security rules will manage access."
+        }
+      },
+      {
+        "path": "/attendances/{attendanceId}",
+        "definition": {
+          "entityName": "Attendance",
+          "schema": { "$ref": "#/entities/Attendance" },
+          "description": "A flat collection of all attendance records from all employees."
         }
       }
     ]

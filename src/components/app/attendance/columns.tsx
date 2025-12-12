@@ -3,47 +3,50 @@
 import { ColumnDef } from '@tanstack/react-table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import type { Attendance } from '@/lib/types';
+import type { Attendance, Employee } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { useStore } from '@/store/app-store';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection } from 'firebase/firestore';
+import * as React from 'react';
 
 // Add a helper property to Attendance for filtering
 type AttendanceWithEmployee = Attendance & { employeeName: string };
+
+const EmployeeInfo = ({ employeeId }: { employeeId: string }) => {
+  const firestore = useFirestore();
+  const employeesQuery = useMemoFirebase(() => collection(firestore, 'employees'), [firestore]);
+  const { data: employees } = useCollection<Employee>(employeesQuery);
+  const employee = employees?.find((e) => e.id === employeeId);
+
+  if (!employee) {
+    return null;
+  }
+
+  return (
+    <div className="flex items-center gap-3">
+      <Avatar>
+        <AvatarImage src={employee.avatarUrl} alt={employee.nombres} />
+        <AvatarFallback>
+          {employee.nombres[0]}
+          {employee.apellidos[0]}
+        </AvatarFallback>
+      </Avatar>
+      <div className="flex flex-col">
+        <span className="font-medium">{employee.nombres} {employee.apellidos}</span>
+        <span className="text-sm text-muted-foreground">{employee.cargo}</span>
+      </div>
+    </div>
+  );
+};
+
 
 export const columns: ColumnDef<AttendanceWithEmployee>[] = [
   {
     accessorKey: 'employeeName',
     header: 'Empleado',
     cell: ({ row }) => {
-      const employees = useStore.getState().employees;
-      const getEmployeeInfo = (employeeId: string) => {
-        return employees.find((e) => e.id === employeeId);
-      };
-      const employee = getEmployeeInfo(row.original.employeeId);
-      return (
-        <div className="flex items-center gap-3">
-          <Avatar>
-            <AvatarImage src={employee?.avatarUrl} alt={employee?.nombres} />
-            <AvatarFallback>
-              {employee?.nombres[0]}
-              {employee?.apellidos[0]}
-            </AvatarFallback>
-          </Avatar>
-          <div className="flex flex-col">
-            <span className="font-medium">{employee?.nombres} {employee?.apellidos}</span>
-            <span className="text-sm text-muted-foreground">{employee?.cargo}</span>
-          </div>
-        </div>
-      );
+      return <EmployeeInfo employeeId={row.original.employeeId} />;
     },
-    accessorFn: (row) => {
-        const employees = useStore.getState().employees;
-        const getEmployeeInfo = (employeeId: string) => {
-            return employees.find((e) => e.id === employeeId);
-        };
-        const employee = getEmployeeInfo(row.employeeId);
-        return `${employee?.nombres} ${employee?.apellidos}`;
-    }
   },
   {
     accessorKey: 'checkIn',

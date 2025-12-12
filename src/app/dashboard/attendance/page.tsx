@@ -1,12 +1,11 @@
-// This page is not fully migrated to Firestore yet.
-// It will still use mock data for now.
 'use client';
 
 import * as React from 'react';
-import { Download } from 'lucide-react';
+import { Download, UploadCloud } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { useStore } from '@/store/app-store';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection, writeBatch } from 'firebase/firestore';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -14,14 +13,22 @@ import { ReusableDataTable } from '@/components/app/reusable-data-table';
 import { columns } from '@/components/app/attendance/columns';
 import { Input } from '@/components/ui/input';
 import { toast } from '@/hooks/use-toast';
-import type { Attendance } from '@/lib/types';
+import type { Attendance, Employee } from '@/lib/types';
+import { attendances as seedAttendances } from '@/lib/data';
 
 export default function AttendancePage() {
-  const allAttendances = useStore(state => state.attendances);
-  const employees = useStore(state => state.employees);
+  const firestore = useFirestore();
+
+  const attendancesQuery = useMemoFirebase(() => collection(firestore, 'attendances'), [firestore]);
+  const { data: allAttendances, isLoading: isLoadingAttendances } = useCollection<Attendance>(attendancesQuery);
+
+  const employeesQuery = useMemoFirebase(() => collection(firestore, 'employees'), [firestore]);
+  const { data: employees, isLoading: isLoadingEmployees } = useCollection<Employee>(employeesQuery);
+  
   const [date, setDate] = React.useState<Date | undefined>(undefined);
   const [filteredAttendances, setFilteredAttendances] = React.useState<Attendance[]>([]);
   const [isClient, setIsClient] = React.useState(false);
+  const [isSeeding, setIsSeeding] = React.useState(false);
 
   React.useEffect(() => {
     setIsClient(true);
@@ -29,7 +36,7 @@ export default function AttendancePage() {
   }, []);
 
   React.useEffect(() => {
-    if (date) {
+    if (date && allAttendances) {
       const today = new Date();
       today.setHours(0, 0, 0, 0);
 
@@ -45,6 +52,8 @@ export default function AttendancePage() {
         const dataForDate = allAttendances.filter(a => a.date === formattedDate);
         setFilteredAttendances(dataForDate);
       }
+    } else if (allAttendances) {
+        setFilteredAttendances(allAttendances);
     }
   }, [date, allAttendances]);
 
@@ -73,7 +82,7 @@ export default function AttendancePage() {
     const csvContent = [
       headers.join(','),
       ...filteredAttendances.map(item => {
-        const employee = employees.find(e => e.id === item.employeeId);
+        const employee = employees?.find(e => e.id === item.employeeId);
         return [
           `"${employee?.nombres} ${employee?.apellidos}"`,
           employee?.dni,
@@ -97,6 +106,79 @@ export default function AttendancePage() {
     link.click();
     document.body.removeChild(link);
   };
+  
+  const handleSeedData = async () => {
+    if (!firestore || !employees) return;
+    setIsSeeding(true);
+  
+    try {
+      const batch = writeBatch(firestore);
+      const attendancesCollection = collection(firestore, 'attendances');
+      
+      const employeeIdMap: { [key: number]: string } = {};
+      employees.forEach(emp => {
+          const matchingSeedEmployee = seedAttendances.find(seed => seed.employeeId === emp.id);
+          if (matchingSeedEmployee) {
+              employeeIdMap[seed.employeeId] = emp.id;
+          }
+      });
+      
+      seedAttendances.forEach((attendanceTemplate) => {
+        const docRef = collection(attendancesCollection).doc();
+        
+        const finalData = {
+          ...attendanceTemplate,
+          id: docRef.id,
+        };
+        // @ts-ignore
+        delete finalData.employeeId; 
+        
+        const employeeInfo = employees.find(e => e.dni === {
+            1: '71234567',
+            2: '72345678',
+            3: '73456789',
+            4: '74567890',
+            5: '75678901',
+            6: '76789012',
+            7: '77890123',
+            8: '78901234',
+        }[attendanceTemplate.employeeId as number]);
+
+        if (employeeInfo) {
+            batch.set(docRef, { ...finalData, employeeId: employeeInfo.id });
+        }
+      });
+  
+      await batch.commit();
+  
+      toast({
+        title: '✅ Datos Cargados',
+        description: 'Las asistencias de ejemplo han sido cargadas en Firestore.',
+      });
+    } catch (error) {
+      console.error('Error seeding data:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'No se pudieron cargar los datos de ejemplo.',
+      });
+    } finally {
+      setIsSeeding(false);
+    }
+  };
+
+  const enrichedAttendances = React.useMemo(() => {
+    if (!filteredAttendances || !employees) return [];
+    return filteredAttendances.map(att => {
+        const employee = employees.find(e => e.id === att.employeeId);
+        return {
+            ...att,
+            employeeName: employee ? `${employee.nombres} ${employee.apellidos}` : 'Desconocido',
+        }
+    })
+  }, [filteredAttendances, employees]);
+
+  const isLoading = isLoadingAttendances || isLoadingEmployees;
 
   return (
     <div className="space-y-6">
@@ -133,12 +215,32 @@ export default function AttendancePage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <ReusableDataTable
-            columns={columns}
-            data={filteredAttendances}
-            filterColumnId="employeeName"
-            filterPlaceholder="Filtrar por empleado..."
-          />
+          {!isLoading && allAttendances && allAttendances.length === 0 && (
+            <div className="flex flex-col items-center justify-center gap-4 rounded-lg border-2 border-dashed border-muted-foreground/30 p-12 text-center">
+              <h3 className="font-headline text-xl font-semibold tracking-tight">
+                No hay registros de asistencia
+              </h3>
+              <p className="max-w-sm text-muted-foreground">
+                Puede cargar un conjunto de datos de ejemplo para probar las alertas y visualizaciones.
+              </p>
+              <Button onClick={handleSeedData} disabled={isSeeding}>
+                {isSeeding ? (
+                  <><UploadCloud className="mr-2 h-4 w-4 animate-spin" />Cargando...</>
+                ) : (
+                  <><UploadCloud className="mr-2 h-4 w-4" />Cargar Asistencias de Ejemplo</>
+                )}
+              </Button>
+            </div>
+           )}
+           {(!allAttendances || allAttendances.length > 0) && (
+              <ReusableDataTable
+                columns={columns}
+                data={enrichedAttendances}
+                isLoading={isLoading}
+                filterColumnId="employeeName"
+                filterPlaceholder="Filtrar por empleado..."
+              />
+           )}
         </CardContent>
       </Card>
     </div>

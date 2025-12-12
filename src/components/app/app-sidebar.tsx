@@ -15,18 +15,24 @@ import {
 } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
 import { Separator } from '../ui/separator';
+import { useStore } from '@/store/app-store';
 
-const links = [
-  { href: '/dashboard', label: 'Panel de Control', icon: LayoutDashboard },
-  { href: '/dashboard/employees', label: 'Empleados', icon: Users },
-  { href: '/dashboard/attendance', label: 'Asistencia', icon: Clock },
-  { href: '/dashboard/payroll', label: 'Planilla', icon: Calculator },
-  { href: '/dashboard/leave', label: 'Licencias', icon: CalendarCheck },
-  { href: '/dashboard/profile', label: 'Mi Perfil', icon: User },
+const allLinks = [
+  { href: '/dashboard', label: 'Panel de Control', icon: LayoutDashboard, roles: ['Admin', 'Coordinador RRHH', 'Jefe de Area', 'Empleado'] },
+  { href: '/dashboard/employees', label: 'Empleados', icon: Users, roles: ['Admin', 'Coordinador RRHH'] },
+  { href: '/dashboard/attendance', label: 'Asistencia', icon: Clock, roles: ['Admin', 'Coordinador RRHH', 'Jefe de Area'] },
+  { href: '/dashboard/payroll', label: 'Planilla', icon: Calculator, roles: ['Admin', 'Coordinador RRHH'] },
+  { href: '/dashboard/leave', label: 'Licencias', icon: CalendarCheck, roles: ['Admin', 'Coordinador RRHH', 'Jefe de Area', 'Empleado'] },
+  { href: '/dashboard/profile', label: 'Mi Perfil', icon: User, roles: ['Admin', 'Coordinador RRHH', 'Jefe de Area', 'Empleado'] },
 ];
 
 export function AppSidebar() {
   const pathname = usePathname();
+  const currentUser = useStore(state => state.currentUser);
+
+  if (!currentUser) return null;
+
+  const links = allLinks.filter(link => link.roles.includes(currentUser.role));
 
   return (
     <Sidebar>

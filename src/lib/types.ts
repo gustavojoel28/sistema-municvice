@@ -1,7 +1,8 @@
 export type User = {
+  id: number;
   name: string;
   email: string;
-  role: 'Admin' | 'Coordinador RRHH' | 'Empleado';
+  role: 'Admin' | 'Coordinador RRHH' | 'Jefe de Area' | 'Empleado';
   avatar: string;
 };
 

@@ -11,20 +11,25 @@ import type { LeaveRequest } from '@/lib/types';
 
 
 export default function LeavePage() {
-  const addLeaveRequest = useStore(state => state.addLeaveRequest);
+  const { currentUser, addLeaveRequest } = useStore(state => ({
+    currentUser: state.currentUser,
+    addLeaveRequest: state.addLeaveRequest
+  }));
 
   const [isFormOpen, setIsFormOpen] = React.useState(false);
 
   const handleAddRequest = (newRequest: Omit<LeaveRequest, 'id' | 'employeeId' | 'estado'>) => {
+    if (!currentUser) return;
     addLeaveRequest({
       ...newRequest,
-      employeeId: 2, // Mocking as current user (Coordinador)
+      employeeId: currentUser.id,
       estado: 'Pendiente',
     });
   };
+  
+  if (!currentUser) return null;
 
-  // Mocked role, in a real app this would come from an auth context
-  const userRole = 'Coordinador RRHH';
+  const canRequestLeave = currentUser.role === 'Empleado' || currentUser.role === 'Jefe de Area';
   
   return (
     <div className="space-y-6">
@@ -33,7 +38,7 @@ export default function LeavePage() {
           <h1 className="font-headline text-3xl font-bold tracking-tight">Licencias y Vacaciones</h1>
           <p className="text-muted-foreground">Gestione las solicitudes de vacaciones y permisos de los empleados.</p>
         </div>
-        {userRole !== 'Admin' && (
+        {canRequestLeave && (
           <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
             <DialogTrigger asChild>
               <Button>
@@ -51,7 +56,7 @@ export default function LeavePage() {
         )}
       </div>
       
-      <LeaveTabs userRole={userRole} />
+      <LeaveTabs />
     </div>
   );
 }

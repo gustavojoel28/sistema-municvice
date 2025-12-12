@@ -5,22 +5,46 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ReusableDataTable } from '@/components/app/reusable-data-table';
 import { getLeaveColumns } from '@/components/app/leave/columns';
-import type { LeaveRequest, User } from '@/lib/types';
+import type { LeaveRequest } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
 import { useStore } from '@/store/app-store';
 
-interface LeaveTabsProps {
-  userRole: User['role'];
-}
+export function LeaveTabs() {
+  const { leaveRequests, currentUser } = useStore(state => ({
+    leaveRequests: state.leaveRequests,
+    currentUser: state.currentUser,
+  }));
+  const columns = getLeaveColumns();
+  
+  if (!currentUser) return null;
 
-export function LeaveTabs({ userRole }: LeaveTabsProps) {
-  const leaveRequests = useStore(state => state.leaveRequests);
-  const columns = getLeaveColumns(userRole);
+  const userRequests = leaveRequests.filter(req => req.employeeId === currentUser.id);
 
-  const filteredData = (status: LeaveRequest['estado']) =>
-    leaveRequests.filter((req) => req.estado === status);
+  // Filter logic for managers/HR
+  const pendingRequests = leaveRequests.filter(req => req.estado === 'Pendiente');
+  const approvedRequests = leaveRequests.filter(req => req.estado === 'Aprobado');
+  const rejectedRequests = leaveRequests.filter(req => req.estado === 'Rechazado');
 
-  const pendingCount = filteredData('Pendiente').length;
+  const pendingCount = pendingRequests.length;
+  
+  if (currentUser.role === 'Empleado') {
+    return (
+       <Card>
+          <CardHeader>
+            <CardTitle>Mis Solicitudes</CardTitle>
+            <CardDescription>Un historial de todas tus solicitudes de licencia y vacaciones.</CardDescription>
+          </CardHeader>
+          <CardContent>
+             <ReusableDataTable
+              columns={columns}
+              data={userRequests}
+              filterColumnId="tipo"
+              filterPlaceholder="Filtrar por tipo..."
+            />
+          </CardContent>
+        </Card>
+    );
+  }
 
   return (
     <Tabs defaultValue="pending" className="space-y-4">
@@ -41,7 +65,7 @@ export function LeaveTabs({ userRole }: LeaveTabsProps) {
           <CardContent>
             <ReusableDataTable
               columns={columns}
-              data={filteredData('Pendiente')}
+              data={pendingRequests}
               filterColumnId="employeeName"
               filterPlaceholder="Filtrar por empleado..."
             />
@@ -57,7 +81,7 @@ export function LeaveTabs({ userRole }: LeaveTabsProps) {
           <CardContent>
             <ReusableDataTable
               columns={columns}
-              data={filteredData('Aprobado')}
+              data={approvedRequests}
               filterColumnId="employeeName"
               filterPlaceholder="Filtrar por empleado..."
             />
@@ -73,7 +97,7 @@ export function LeaveTabs({ userRole }: LeaveTabsProps) {
           <CardContent>
             <ReusableDataTable
               columns={columns}
-              data={filteredData('Rechazado')}
+              data={rejectedRequests}
               filterColumnId="employeeName"
               filterPlaceholder="Filtrar por empleado..."
             />

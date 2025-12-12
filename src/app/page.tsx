@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Briefcase, Loader2 } from 'lucide-react';
+import { useStore } from '@/store/app-store';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -12,13 +13,38 @@ import { Label } from '@/components/ui/label';
 export default function LoginPage() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
+  const { employees, setCurrentUser } = useStore();
 
   const handleLogin = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setIsLoading(true);
-    // Simulate API call
+    
+    // For demo purposes, we'll "log in" as the first employee (Admin role)
+    const adminUser = employees.find(e => e.cargo === 'Jefe de TI'); // Assuming Jefe de TI is an Admin type role
+    
+    // In a real app, you would verify credentials against a backend.
+    // Here we'll just set the user and navigate.
+    // We are mocking Maria Lopez (Coordinador RRHH) as the logged in user
+    const userToLogin = employees.find(e => e.id === 2);
+    
+    if (userToLogin) {
+        const userRoleMap = {
+            'Jefe de TI': 'Admin',
+            'Coordinadora de RRHH': 'Coordinador RRHH',
+            'Jefe de Obras': 'Jefe de Area',
+        }
+        const role = (userRoleMap[userToLogin.cargo as keyof typeof userRoleMap] || 'Empleado');
+        
+        setCurrentUser({
+            id: userToLogin.id,
+            name: `${userToLogin.nombres} ${userToLogin.apellidos}`,
+            email: `${userToLogin.nombres.charAt(0).toLowerCase()}.${userToLogin.apellidos.split(' ')[0].toLowerCase()}@munivice.gob.pe`,
+            role: role as any,
+            avatar: userToLogin.avatarUrl
+        });
+    }
+
     setTimeout(() => {
-      // In a real app, you'd set auth context here
       router.push('/dashboard');
     }, 1000);
   };
@@ -45,7 +71,7 @@ export default function LoginPage() {
             <form onSubmit={handleLogin} className="space-y-4">
               <div className="space-y-2 text-left">
                 <Label htmlFor="dni">DNI / Email</Label>
-                <Input id="dni" type="text" placeholder="Su identificador" required defaultValue="admin@munivice.gob.pe" />
+                <Input id="dni" type="text" placeholder="Su identificador" required defaultValue="72345678" />
               </div>
               <div className="space-y-2 text-left">
                 <Label htmlFor="password">Contraseña</Label>

@@ -1,10 +1,10 @@
 'use client';
 
 import * as React from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { LogOut, User as UserIcon } from 'lucide-react';
+import { useStore } from '@/store/app-store';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
@@ -20,26 +20,19 @@ import { Button } from '../ui/button';
 
 export function DashboardHeader() {
   const router = useRouter();
+  const { currentUser, setCurrentUser } = useStore();
   const [isClient, setIsClient] = React.useState(false);
 
   React.useEffect(() => {
     setIsClient(true);
   }, []);
 
-  // Mock user data. In a real app, this would come from an auth context.
-  const user = {
-    name: 'Maria Lopez',
-    email: 'm.lopez@munivice.gob.pe',
-    role: 'Coordinador RRHH',
-    avatarUrl: '',
-  };
-
   const handleLogout = () => {
-    // In a real app, you would clear auth tokens/session
+    setCurrentUser(null);
     router.push('/');
   };
   
-  if (!isClient) {
+  if (!isClient || !currentUser) {
     return (
       <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
          <SidebarTrigger className="md:hidden" />
@@ -48,6 +41,7 @@ export function DashboardHeader() {
     );
   }
 
+  const userInitials = currentUser.name.split(' ').map(n => n[0]).join('');
 
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
@@ -57,16 +51,16 @@ export function DashboardHeader() {
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" className="relative h-10 w-10 rounded-full">
             <Avatar className="h-10 w-10">
-              <AvatarImage src={user.avatarUrl} alt={user.name} />
-              <AvatarFallback>{user.name.charAt(0)}L</AvatarFallback>
+              <AvatarImage src={currentUser.avatar} alt={currentUser.name} />
+              <AvatarFallback>{userInitials}</AvatarFallback>
             </Avatar>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-56" align="end" forceMount>
           <DropdownMenuLabel className="font-normal">
             <div className="flex flex-col space-y-1">
-              <p className="text-sm font-medium leading-none">{user.name}</p>
-              <p className="text-xs leading-none text-muted-foreground">{user.email}</p>
+              <p className="text-sm font-medium leading-none">{currentUser.name}</p>
+              <p className="text-xs leading-none text-muted-foreground">{currentUser.email}</p>
             </div>
           </DropdownMenuLabel>
           <DropdownMenuSeparator />

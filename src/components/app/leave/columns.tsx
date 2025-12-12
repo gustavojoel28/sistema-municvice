@@ -7,7 +7,7 @@ import { ThumbsUp, ThumbsDown, CalendarCheck, CalendarClock, CalendarX } from 'l
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import type { LeaveRequest, User } from '@/lib/types';
+import type { LeaveRequest } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { toast } from '@/hooks/use-toast';
 import { useStore } from '@/store/app-store';
@@ -23,11 +23,9 @@ const parseDateString = (dateString: string) => {
 
 
 export const getLeaveColumns = (
-  userRole: User['role']
 ): ColumnDef<LeaveWithEmployee>[] => {
 
-  const employees = useStore.getState().employees;
-  const updateLeaveRequestStatus = useStore.getState().updateLeaveRequestStatus;
+  const { employees, updateLeaveRequestStatus, currentUser } = useStore.getState();
   const getEmployeeInfo = (employeeId: number) => employees.find((e) => e.id === employeeId);
 
   const handleStatusChange = (
@@ -158,8 +156,9 @@ export const getLeaveColumns = (
       header: 'Estado',
       cell: ({ row }) => {
         const leaveRequest = row.original;
+        const canApprove = currentUser && (currentUser.role === 'Coordinador RRHH' || currentUser.role === 'Jefe de Area' || currentUser.role === 'Admin');
 
-        if (userRole === 'Coordinador RRHH' && leaveRequest.estado === 'Pendiente') {
+        if (canApprove && leaveRequest.estado === 'Pendiente') {
           return (
             <div className="flex justify-end gap-2">
               <Button size="sm" variant="outline" className="h-8 border-green-500 text-green-600 hover:bg-green-50 hover:text-green-700" onClick={() => handleStatusChange(leaveRequest.id, 'Aprobado')}>

@@ -35,7 +35,7 @@ export function AppSidebar() {
   const links = allLinks.filter(link => link.roles.includes(currentUser.role));
 
   return (
-    <Sidebar>
+    <Sidebar className="border-r border-sidebar-border">
       <SidebarHeader>
         <div className="flex items-center gap-2 p-2">
            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">

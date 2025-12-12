@@ -47,3 +47,11 @@ export type LeaveRequest = {
   motivo: string;
   estado: 'Pendiente' | 'Aprobado' | 'Rechazado';
 };
+
+export type Alert = {
+  id: string;
+  employeeId: number;
+  type: 'Ausencia no Justificada' | 'Reincidencia de Tardanzas';
+  date: string;
+  description: string;
+};

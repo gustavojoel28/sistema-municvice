@@ -25,6 +25,7 @@ import {
 } from '@/components/ui/card';
 import { useStore } from '@/store/app-store';
 import { format } from 'date-fns';
+import { DashboardAlerts } from './alerts';
 
 export function DashboardOverview() {
   const employees = useStore(state => state.employees);
@@ -108,6 +109,8 @@ export function DashboardOverview() {
           </Card>
         </Link>
       </div>
+
+      <DashboardAlerts />
 
       <Card>
         <CardHeader>

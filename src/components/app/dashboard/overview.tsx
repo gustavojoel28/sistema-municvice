@@ -71,36 +71,42 @@ export function DashboardOverview() {
             </CardContent>
           </Card>
         </Link>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Asistencia de Hoy</CardTitle>
-            <Activity className="h-5 w-5 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{todayPresent} / {totalEmployees}</div>
-            <p className="text-xs text-muted-foreground">{todayLate} tardanzas hoy</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Solicitudes Pendientes</CardTitle>
-            <CalendarCheck2 className="h-5 w-5 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">+{pendingLeaves}</div>
-            <p className="text-xs text-muted-foreground">Licencias y vacaciones por aprobar</p>
-          </CardContent>
-        </Card>
-        <Card className="border-yellow-500/50 bg-yellow-500/5">
-           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-yellow-800">Anomalías en Planilla</CardTitle>
-            <AlertTriangle className="h-5 w-5 text-yellow-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-yellow-900">1</div>
-            <p className="text-xs text-yellow-700">Casos detectados por IA para revisión</p>
-          </CardContent>
-        </Card>
+        <Link href="/dashboard/attendance">
+          <Card className="hover:bg-muted/50 transition-colors">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Asistencia de Hoy</CardTitle>
+              <Activity className="h-5 w-5 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{todayPresent} / {totalEmployees}</div>
+              <p className="text-xs text-muted-foreground">{todayLate} tardanzas hoy</p>
+            </CardContent>
+          </Card>
+        </Link>
+        <Link href="/dashboard/leave">
+          <Card className="hover:bg-muted/50 transition-colors">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Solicitudes Pendientes</CardTitle>
+              <CalendarCheck2 className="h-5 w-5 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">+{pendingLeaves}</div>
+              <p className="text-xs text-muted-foreground">Licencias y vacaciones por aprobar</p>
+            </CardContent>
+          </Card>
+        </Link>
+        <Link href="/dashboard/payroll">
+          <Card className="border-yellow-500/50 bg-yellow-500/5 hover:bg-yellow-500/10 transition-colors">
+             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-yellow-800">Anomalías en Planilla</CardTitle>
+              <AlertTriangle className="h-5 w-5 text-yellow-600" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-yellow-900">1</div>
+              <p className="text-xs text-yellow-700">Casos detectados por IA para revisión</p>
+            </CardContent>
+          </Card>
+        </Link>
       </div>
 
       <Card>

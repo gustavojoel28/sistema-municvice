@@ -188,28 +188,28 @@ export const getPayrollColumns = (
     },
     {
       accessorKey: 'remuneracionBruta',
-      header: () => (<div className="text-right">Sueldo Bruto</div>),
-      cell: ({ row }) => (<div className="text-right font-medium">{formatCurrency(row.original.remuneracionBruta)}</div>),
+      header: () => <div className="text-right">Sueldo Bruto</div>,
+      cell: ({ row }) => <div className="text-right font-medium">{formatCurrency(row.getValue('remuneracionBruta'))}</div>,
     },
     {
       accessorKey: 'descuentoAfp',
-      header: () => (<InfoHeader title="AFP/ONP" tooltipText="Descuento del sistema de pensiones (AFP o ONP) sobre el sueldo bruto." />),
-      cell: ({ row }) => (<div className="text-right text-red-600">{formatCurrency(row.original.descuentoAfp)}</div>),
+      header: () => <InfoHeader title="AFP/ONP" tooltipText="Descuento del sistema de pensiones (AFP o ONP) sobre el sueldo bruto." />,
+      cell: ({ row }) => <div className="text-right text-red-600">{formatCurrency(row.getValue('descuentoAfp'))}</div>,
     },
     {
       accessorKey: 'essalud',
-      header: () => (<InfoHeader title="Essalud" tooltipText="Aporte del empleador a Essalud (9% del sueldo bruto). No afecta el neto del empleado." />),
-      cell: ({ row }) => (<div className="text-right text-blue-600">{formatCurrency(row.original.essalud)}</div>),
+      header: () => <InfoHeader title="Essalud" tooltipText="Aporte del empleador a Essalud (9% del sueldo bruto). No afecta el neto del empleado." />,
+      cell: ({ row }) => <div className="text-right text-blue-600">{formatCurrency(row.getValue('essalud'))}</div>,
     },
     {
       accessorKey: 'cts',
-      header: () => (<InfoHeader title="CTS" tooltipText="Provisión mensual para la Compensación por Tiempo de Servicios. No afecta el neto del empleado." />),
-      cell: ({ row }) => (<div className="text-right text-blue-600">{formatCurrency(row.original.cts)}</div>),
+      header: () => <InfoHeader title="CTS" tooltipText="Provisión mensual para la Compensación por Tiempo de Servicios. No afecta el neto del empleado." />,
+      cell: ({ row }) => <div className="text-right text-blue-600">{formatCurrency(row.getValue('cts'))}</div>,
     },
     {
       accessorKey: 'remuneracionNeta',
-      header: () => (<div className="text-right font-bold">Neto a Pagar</div>),
-      cell: ({ row }) => (<div className="text-right font-bold">{formatCurrency(row.original.remuneracionNeta)}</div>),
+      header: () => <div className="text-right font-bold">Neto a Pagar</div>,
+      cell: ({ row }) => <div className="text-right font-bold">{formatCurrency(row.getValue('remuneracionNeta'))}</div>,
     },
     {
       accessorKey: 'estado',

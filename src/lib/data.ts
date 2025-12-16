@@ -1,6 +1,15 @@
 
 import type { Employee, Attendance, Payroll, LeaveRequest, UserProfile, PayrollItem } from './types';
 
+// This is the seed data type I will use
+export type AttendanceSeed = {
+  dni: string;
+  date: string;
+  checkIn: string | null;
+  checkOut: string | null;
+  status: 'Puntual' | 'Tarde' | 'Falta';
+};
+
 // These UIDs must be kept in sync with the Auth emulator users if you pre-create them.
 // Otherwise, the seeding process will create the user docs.
 export const predefinedUsersForSeeding: { [email: string]: UserProfile & { dni: string; name: string } } = {
@@ -23,31 +32,30 @@ export const employees: Omit<Employee, 'id'>[] = [
 
 const formatDate = (date: Date) => date.toISOString().split('T')[0];
 
-const generateAttendancesForCurrentMonth = (): Omit<Attendance, 'id'>[] => {
-    const attendances: Omit<Attendance, 'id'>[] = [];
+const generateAttendancesForCurrentMonth = (): AttendanceSeed[] => {
+    const attendances: AttendanceSeed[] = [];
     const now = new Date();
     const year = now.getFullYear();
     const month = now.getMonth();
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
 
-    // Specific alerts data for predefined users
-    const juanPerezId = 'jefeti_user_id_001';
-    const mariaLopezId = 'rrhh_user_id_001';
+    // Specific alerts data for predefined users using DNI
+    const juanPerezDni = '71234567';
+    const mariaLopezDni = '72345678';
 
     // Add 3 late entries for Juan Pérez
-    attendances.push({ employeeId: juanPerezId, date: formatDate(new Date(year, month, 2)), checkIn: '08:10', checkOut: '17:00', status: 'Tarde' });
-    attendances.push({ employeeId: juanPerezId, date: formatDate(new Date(year, month, 5)), checkIn: '08:25', checkOut: '17:05', status: 'Tarde' });
-    attendances.push({ employeeId: juanPerezId, date: formatDate(new Date(year, month, 9)), checkIn: '08:15', checkOut: '17:02', status: 'Tarde' });
+    attendances.push({ dni: juanPerezDni, date: formatDate(new Date(year, month, 2)), checkIn: '08:10', checkOut: '17:00', status: 'Tarde' });
+    attendances.push({ dni: juanPerezDni, date: formatDate(new Date(year, month, 5)), checkIn: '08:25', checkOut: '17:05', status: 'Tarde' });
+    attendances.push({ dni: juanPerezDni, date: formatDate(new Date(year, month, 9)), checkIn: '08:15', checkOut: '17:02', status: 'Tarde' });
 
     // Add unexcused absence for Maria Lopez
-    attendances.push({ employeeId: mariaLopezId, date: formatDate(new Date(year, month, 3)), checkIn: null, checkOut: null, status: 'Falta' });
+    attendances.push({ dni: mariaLopezDni, date: formatDate(new Date(year, month, 3)), checkIn: null, checkOut: null, status: 'Falta' });
     
     return attendances;
 }
 
 
-const generateNovember2025Attendances = (): Omit<Attendance, 'id'>[] => {
-  const attendances: Omit<Attendance, 'id'>[] = [];
+const generateNovember2025Attendances = (): AttendanceSeed[] => {
+  const attendances: AttendanceSeed[] = [];
   const year = 2025;
   const month = 10; // November (0-indexed)
 
@@ -85,10 +93,8 @@ const generateNovember2025Attendances = (): Omit<Attendance, 'id'>[] => {
         status = 'Falta';
       }
       
-      const predefinedUser = Object.values(predefinedUsersForSeeding).find(u => u.dni === employee.dni);
-
       attendances.push({
-        employeeId: predefinedUser?.uid || 'random-uid-' + Math.random(),
+        dni: employee.dni, // Use DNI for mapping
         date: formattedDate,
         checkIn,
         checkOut,
@@ -100,7 +106,7 @@ const generateNovember2025Attendances = (): Omit<Attendance, 'id'>[] => {
 }
 
 
-export const attendances: Omit<Attendance, 'id'>[] = [
+export const attendances: AttendanceSeed[] = [
   ...generateAttendancesForCurrentMonth(),
   ...generateNovember2025Attendances(),
 ];

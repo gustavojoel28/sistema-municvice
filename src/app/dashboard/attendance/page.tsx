@@ -1,7 +1,8 @@
+
 'use client';
 
 import * as React from 'react';
-import { Download, UploadCloud } from 'lucide-react';
+import { Download, UploadCloud, Calendar as CalendarIcon } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
@@ -10,11 +11,13 @@ import { collection, writeBatch, doc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ReusableDataTable } from '@/components/app/reusable-data-table';
-import { columns } from '@/components/app/attendance/columns';
-import { Input } from '@/components/ui/input';
+import { columns, type AttendanceWithDetails } from '@/components/app/attendance/columns';
 import { toast } from '@/hooks/use-toast';
 import type { Attendance, Employee } from '@/lib/types';
-import { attendances as seedAttendances } from '@/lib/data';
+import { attendances as seedAttendances, type AttendanceSeed } from '@/lib/data';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { cn } from '@/lib/utils';
 
 export default function AttendancePage() {
   const firestore = useFirestore();
@@ -25,15 +28,9 @@ export default function AttendancePage() {
   const employeesQuery = useMemoFirebase(() => collection(firestore, 'employees'), [firestore]);
   const { data: employees, isLoading: isLoadingEmployees } = useCollection<Employee>(employeesQuery);
   
-  const [date, setDate] = React.useState<Date | undefined>(undefined);
+  const [date, setDate] = React.useState<Date | undefined>(new Date());
   const [filteredAttendances, setFilteredAttendances] = React.useState<Attendance[]>([]);
-  const [isClient, setIsClient] = React.useState(false);
   const [isSeeding, setIsSeeding] = React.useState(false);
-
-  React.useEffect(() => {
-    setIsClient(true);
-    setDate(new Date());
-  }, []);
 
   React.useEffect(() => {
     if (date && allAttendances) {
@@ -57,17 +54,6 @@ export default function AttendancePage() {
     }
   }, [date, allAttendances]);
 
-  const handleDateChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const dateValue = event.target.valueAsDate;
-    if (dateValue) {
-      const timezoneOffset = dateValue.getTimezoneOffset() * 60000;
-      const adjustedDate = new Date(dateValue.getTime() + timezoneOffset);
-      setDate(adjustedDate);
-    }
-  };
-  
-  const formattedDateForInput = date ? format(date, 'yyyy-MM-dd') : '';
-
   const handleExport = () => {
     if (filteredAttendances.length === 0) {
       toast({
@@ -77,6 +63,8 @@ export default function AttendancePage() {
       });
       return;
     }
+    
+    const formattedDateForExport = date ? format(date, 'yyyy-MM-dd') : 'all';
 
     const headers = ["Empleado", "DNI", "Fecha", "Entrada", "Salida", "Estado"];
     const csvContent = [
@@ -101,33 +89,39 @@ export default function AttendancePage() {
     }
     const url = URL.createObjectURL(blob);
     link.href = url;
-    link.setAttribute('download', `asistencia_${formattedDateForInput}.csv`);
+    link.setAttribute('download', `asistencia_${formattedDateForExport}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
   };
   
   const handleSeedData = async () => {
-    if (!firestore || !employees) return;
+    if (!firestore || !employees || employees.length === 0) {
+        toast({
+            variant: 'destructive',
+            title: 'Error de carga',
+            description: 'Asegúrese de que los empleados de ejemplo se hayan cargado primero en la página de Empleados.',
+        });
+      return;
+    };
     setIsSeeding(true);
   
     try {
       const batch = writeBatch(firestore);
       const attendancesCollection = collection(firestore, 'attendances');
       
-      seedAttendances.forEach((attendanceTemplate) => {
-        const docRef = doc(attendancesCollection);
-        
-        const finalData = { ...attendanceTemplate, id: docRef.id };
-        
-        const employeeInfo = employees.find(e => e.dni === {
-            1: '71234567', 2: '72345678', 3: '73456789',
-            4: '74567890', 5: '75678901', 6: '76789012',
-            7: '77890123', 8: '78901234',
-        }[attendanceTemplate.employeeId as any]);
-
+      seedAttendances.forEach((attendanceTemplate: AttendanceSeed) => {
+        const employeeInfo = employees.find(e => e.dni === attendanceTemplate.dni);
         if (employeeInfo) {
-            batch.set(docRef, { ...finalData, employeeId: employeeInfo.id });
+            const docRef = doc(attendancesCollection);
+            const finalData: Omit<Attendance, 'id'> = {
+                employeeId: employeeInfo.id,
+                date: attendanceTemplate.date,
+                checkIn: attendanceTemplate.checkIn,
+                checkOut: attendanceTemplate.checkOut,
+                status: attendanceTemplate.status,
+            };
+            batch.set(docRef, finalData);
         }
       });
   
@@ -149,13 +143,13 @@ export default function AttendancePage() {
     }
   };
 
-  const enrichedAttendances = React.useMemo(() => {
+  const enrichedAttendances: AttendanceWithDetails[] = React.useMemo(() => {
     if (!filteredAttendances || !employees) return [];
     return filteredAttendances.map(att => {
         const employee = employees.find(e => e.id === att.employeeId);
         return {
             ...att,
-            employeeName: employee ? `${employee.nombres} ${employee.apellidos}` : 'Desconocido',
+            employee: employee || undefined,
         }
     })
   }, [filteredAttendances, employees]);
@@ -169,31 +163,43 @@ export default function AttendancePage() {
           <h1 className="font-headline text-3xl font-bold tracking-tight">Control de Asistencia</h1>
           <p className="text-muted-foreground">Monitoree la asistencia diaria y genere reportes.</p>
         </div>
-        {isClient && (
-          <div className="flex items-center gap-2">
-            <Input
-              type="date"
-              value={formattedDateForInput}
-              onChange={handleDateChange}
-              className="w-auto"
-            />
+        <div className="flex items-center gap-2">
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant={"outline"}
+                  className={cn(
+                    "w-auto justify-start text-left font-normal",
+                    !date && "text-muted-foreground"
+                  )}
+                >
+                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  {date ? format(date, "PPP", { locale: es }) : <span>Seleccione una fecha</span>}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0">
+                <Calendar
+                  mode="single"
+                  selected={date}
+                  onSelect={setDate}
+                  initialFocus
+                  locale={es}
+                  disabled={(d) => d > new Date() || d < new Date("2020-01-01")}
+                />
+              </PopoverContent>
+            </Popover>
             <Button variant="outline" onClick={handleExport}>
               <Download className="mr-2 h-4 w-4" />
               Exportar
             </Button>
           </div>
-        )}
       </div>
 
       <Card>
         <CardHeader>
           <CardTitle>Registro de Asistencia del Día</CardTitle>
           <CardDescription>
-            {isClient && (
-              <>
-                Mostrando registros para el {date ? format(date, "dd 'de' MMMM 'de' yyyy", { locale: es }) : 'día seleccionado'}.
-              </>
-            )}
+            Mostrando registros para el {date ? format(date, "dd 'de' MMMM 'de' yyyy", { locale: es }) : 'día seleccionado'}.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -219,7 +225,7 @@ export default function AttendancePage() {
                 columns={columns}
                 data={enrichedAttendances}
                 isLoading={isLoading}
-                filterColumnId="employeeName"
+                filterColumnId="employee"
                 filterPlaceholder="Filtrar por empleado..."
               />
            )}

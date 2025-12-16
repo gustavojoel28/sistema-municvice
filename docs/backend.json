@@ -16,7 +16,8 @@
         "salario": { "type": "number", "description": "Salary." },
         "diasVacaciones": { "type": "number", "description": "Total vacation days per year." },
         "estado": { "type": "string", "enum": ["Activo", "Licencia", "Inactivo"] },
-        "avatarUrl": { "type": "string", "format": "uri", "description": "URL to the profile picture." }
+        "avatarUrl": { "type": "string", "format": "uri", "description": "URL to the profile picture." },
+        "regimenPensionario": { "type": "string", "enum": ["AFP", "ONP"], "description": "Pension system (AFP or ONP)." }
       },
       "required": ["id", "dni", "nombres", "apellidos", "cargo", "area", "fechaIngreso", "salario", "estado", "diasVacaciones"]
     },
@@ -68,11 +69,15 @@
         "employeeId": { "type": "string", "description": "UID of the employee." },
         "sueldoBase": { "type": "number" },
         "bonificaciones": { "type": "number" },
-        "descuentos": { "type": "number" },
-        "neto": { "type": "number" },
+        "remuneracionBruta": { "type": "number" },
+        "descuentoAfp": { "type": "number" },
+        "rentaQuinta": { "type": "number" },
+        "essalud": { "type": "number" },
+        "cts": { "type": "number" },
+        "remuneracionNeta": { "type": "number" },
         "estado": { "type": "string", "enum": ["Pagado", "Pendiente"] }
       },
-      "required": ["employeeId", "sueldoBase", "bonificaciones", "descuentos", "neto", "estado"]
+      "required": ["employeeId", "sueldoBase", "bonificaciones", "remuneracionBruta", "descuentoAfp", "remuneracionNeta", "estado"]
     },
     "Payroll": {
       "title": "Payroll",

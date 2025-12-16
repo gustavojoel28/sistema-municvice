@@ -20,6 +20,7 @@ export type Employee = {
   estado: 'Activo' | 'Licencia' | 'Inactivo';
   avatarUrl: string;
   telefono?: string;
+  regimenPensionario?: 'AFP' | 'ONP';
 };
 
 export type Attendance = {
@@ -35,8 +36,12 @@ export type PayrollItem = {
   employeeId: string;
   sueldoBase: number;
   bonificaciones: number;
-  descuentos: number;
-  neto: number;
+  remuneracionBruta: number;
+  descuentoAfp: number;
+  rentaQuinta: number;
+  essalud: number;
+  cts: number;
+  remuneracionNeta: number;
   estado: 'Pagado' | 'Pendiente';
 }
 

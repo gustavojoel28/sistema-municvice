@@ -73,7 +73,7 @@ export default function PayrollPage() {
 
     try {
       // Create a deviation for demonstration
-      const currentPayrollAmount = payrollItem.neto + 500;
+      const currentPayrollAmount = payrollItem.remuneracionNeta + 500;
       
       const result = await payrollAnomalyDetection({
         employeeId: employee.dni,
@@ -114,14 +114,14 @@ export default function PayrollPage() {
         const numeroDocumento = employee.dni;
         const remuneracionBasica = formatSunatNumber(item.sueldoBase);
         const bonificaciones = formatSunatNumber(item.bonificaciones);
-        const descuentos = formatSunatNumber(item.descuentos);
+        const totalDescuentos = formatSunatNumber(item.descuentoAfp + item.rentaQuinta);
         
         return [
           tipoDocumento,
           numeroDocumento,
           remuneracionBasica,
           bonificaciones,
-          descuentos,
+          totalDescuentos,
         ].join('|');
       })
       .filter(line => line)

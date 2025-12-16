@@ -1,3 +1,4 @@
+
 'use client'
 
 import * as React from 'react'
@@ -56,6 +57,7 @@ const formSchema = z.object({
   estado: z.enum(['Activo', 'Licencia', 'Inactivo']),
   avatarUrl: z.string().url().optional().or(z.literal('')),
   diasVacaciones: z.coerce.number().int().min(0).max(365),
+  regimenPensionario: z.enum(['AFP', 'ONP']).optional(),
 });
 
 type EmployeeFormValues = z.infer<typeof formSchema>;
@@ -85,6 +87,7 @@ export function EmployeeForm({ setFormOpen, employee }: EmployeeFormProps) {
       estado: 'Activo',
       avatarUrl: '',
       diasVacaciones: 30,
+      regimenPensionario: 'AFP',
     },
   });
 
@@ -295,6 +298,27 @@ export function EmployeeForm({ setFormOpen, employee }: EmployeeFormProps) {
                     <SelectItem value="Activo">Activo</SelectItem>
                     <SelectItem value="Licencia">Licencia</SelectItem>
                     <SelectItem value="Inactivo">Inactivo</SelectItem>
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="regimenPensionario"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Régimen Pensionario</FormLabel>
+                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Régimen de pensión" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    <SelectItem value="AFP">AFP</SelectItem>
+                    <SelectItem value="ONP">ONP</SelectItem>
                   </SelectContent>
                 </Select>
                 <FormMessage />

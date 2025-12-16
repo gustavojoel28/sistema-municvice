@@ -1,5 +1,5 @@
 
-import type { Employee, Attendance, Payroll, LeaveRequest, UserProfile } from './types';
+import type { Employee, Attendance, Payroll, LeaveRequest, UserProfile, PayrollItem } from './types';
 
 // These UIDs must be kept in sync with the Auth emulator users if you pre-create them.
 // Otherwise, the seeding process will create the user docs.
@@ -105,8 +105,9 @@ export const attendances: Omit<Attendance, 'id'>[] = [
   ...generateNovember2025Attendances(),
 ];
 
-export const generateNovember2025Payroll = (allEmployees: Employee[]): Omit<Payroll, 'id'> => {
-  const payroll: Omit<Payroll, 'id'> = {
+export const generateNovember2025Payroll = (allEmployees: Employee[]): Payroll => {
+  const payroll: Payroll = {
+    id: '2025-11',
     periodo: 'Noviembre 2025',
     items: [],
   };
@@ -144,8 +145,8 @@ export const generateNovember2025Payroll = (allEmployees: Employee[]): Omit<Payr
     // Employer contributions (not subtracted from employee pay)
     const essalud = parseFloat((remuneracionBruta * ESSALUD_RATE).toFixed(2));
     const cts = parseFloat((remuneracionBruta * CTS_RATE).toFixed(2));
-
-    payroll.items.push({
+    
+    const payrollItem: PayrollItem = {
       employeeId: employee.id,
       sueldoBase,
       bonificaciones,
@@ -156,7 +157,9 @@ export const generateNovember2025Payroll = (allEmployees: Employee[]): Omit<Payr
       cts,
       remuneracionNeta,
       estado: 'Pendiente',
-    });
+    };
+
+    payroll.items.push(payrollItem);
   }
 
   return payroll;

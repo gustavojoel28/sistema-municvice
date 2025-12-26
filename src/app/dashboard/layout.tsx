@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { DashboardLayout as InnerDashboardLayout } from "@/components/app/dashboard-layout";
+import { LayoutDashboard as InnerDashboardLayout } from "@/components/app/layout-dashboard";
 import { useRouter } from 'next/navigation';
 import { useAuthContext } from '@/hooks/use-auth-provider';
 import { Loader2 } from 'lucide-react';

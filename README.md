@@ -2,6 +2,18 @@
 
 Este proyecto es una aplicación web moderna para la gestión de Recursos Humanos, desarrollada con Next.js y Firebase. Permite administrar empleados, controlar la asistencia, gestionar planillas, procesar solicitudes de licencia y más, todo a través de una interfaz de usuario limpia y reactiva.
 
+## Alineación con los Procesos de Negocio
+
+La aplicación se enmarca dentro de los **Procesos de Soporte** de la organización, impactando directamente en las siguientes áreas:
+
+-   **Gestión de Personal:** Este es el núcleo de la aplicación. Los módulos desarrollados automatizan y centralizan las operaciones fundamentales de esta área:
+    -   **Gestión de Empleados:** Centraliza los legajos y la información del personal.
+    -   **Gestión de Asistencia:** Digitaliza el control de puntualidad, tardanzas y ausencias.
+    -   **Gestión de Planillas:** Automatiza el cálculo de remuneraciones y la generación de boletas.
+    -   **Gestión de Licencias:** Provee un canal formal para las solicitudes de permisos y vacaciones.
+
+-   **Gestión de Tecnología de Información:** El proyecto en sí mismo es una manifestación de esta gestión, aplicando tecnologías modernas para resolver una necesidad de negocio. La elección del stack (Next.js, Firebase, TypeScript) asegura que la solución sea escalable, segura y mantenible a largo plazo, alineándose con una gestión tecnológica estratégica.
+
 ## Stack Tecnológico
 
 La aplicación está construida sobre un conjunto de tecnologías modernas y robustas, seleccionadas para ofrecer una experiencia de desarrollo eficiente y un producto final de alto rendimiento.

@@ -2,9 +2,28 @@
 
 Este proyecto es una aplicación web moderna para la gestión de Recursos Humanos, desarrollada con Next.js y Firebase. Permite administrar empleados, controlar la asistencia, gestionar planillas, procesar solicitudes de licencia y más, todo a través de una interfaz de usuario limpia y reactiva.
 
-## Alineación con los Procesos de Negocio
+## Mapa de Procesos de la Entidad
 
-La aplicación se enmarca dentro de los **Procesos de Soporte** de la organización, impactando directamente en las siguientes áreas:
+Para comprender el impacto de la aplicación, es útil visualizar el mapa de procesos de la municipalidad, que se divide en tres niveles jerárquicos:
+
+### 1. Procesos Estratégicos
+Son los procesos de alto nivel que definen la dirección y los objetivos a largo plazo de la municipalidad.
+-   **Planeamiento Estratégico:** Elaboración del Plan de Desarrollo Local Concertado.
+-   **Presupuesto Participativo:** Involucra a la comunidad en la asignación de recursos.
+-   **Gestión de la Calidad y Modernización:** Iniciativas para mejorar continuamente los servicios.
+
+### 2. Procesos Operativos (Misionales)
+Son los procesos que entregan valor directamente a los ciudadanos y cumplen con la misión principal de la municipalidad.
+-   **Servicios a la Comunidad:** Limpieza pública, mantenimiento de parques y jardines, seguridad ciudadana.
+-   **Desarrollo Urbano y Obras Públicas:** Emisión de licencias de construcción, ejecución de obras de infraestructura.
+-   **Gestión de Trámites y Administración:** Atención al ciudadano, registro civil, gestión tributaria.
+
+### 3. Procesos de Apoyo (Soporte)
+Son los procesos internos que proporcionan los recursos y el soporte necesarios para que los procesos estratégicos y operativos funcionen eficientemente. **El Portal de RR.HH. se ubica en esta categoría.**
+
+## Alineación del Proyecto con los Procesos de Negocio
+
+La aplicación se enmarca dentro de los **Procesos de Apoyo** de la organización, impactando directamente en las siguientes áreas:
 
 -   **Gestión de Personal:** Este es el núcleo de la aplicación. Los módulos desarrollados automatizan y centralizan las operaciones fundamentales de esta área:
     -   **Gestión de Empleados:** Centraliza los legajos y la información del personal.
